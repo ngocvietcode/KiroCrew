@@ -75,6 +75,7 @@ from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_KAS,
     ACP_BACKEND_KIRO,
     ACP_BACKEND_MIMOCODE,
+    ACP_BACKEND_MYIQ,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
     ACP_BACKEND_STRANDS,
@@ -882,6 +883,24 @@ AGENT_AUTH_DECLARATIONS: Tuple[AgentAuthDeclaration, ...] = (
         # GitHub CLI to fall back to), answers ``session/new`` with -32000
         # ``Authentication required`` and creates no session.
         signed_out_signature="Authentication required",
+    ),
+    AgentAuthDeclaration(
+        backend=ACP_BACKEND_MYIQ,
+        credential_leaves=(".myiq-cli/auth.json",),
+        home_override_env_vars=("MYIQ_CLI_HOME",),
+        override_relative_leaves=("auth.json",),
+        adapter_own_leaves=(),
+        sign_in_remedy=(
+            "MyIQ CLI signs in per user — sign in from Settings → Agent Harness "
+            "or run myiq-cli login in a terminal, then start a new chat."
+        ),
+        signed_out_message=(
+            "MyIQ CLI is not signed in. Sign in from Settings > Agent Harness "
+            "or run `myiq-cli login` in your terminal, then start a new chat."
+        ),
+        host_logout_retires_children=False,
+        entitlement_source=ENTITLEMENT_OWN_CREDENTIAL_FILE,
+        signed_out_signature="Not signed in to MyIQ",
     ),
     AgentAuthDeclaration(
         backend=ACP_BACKEND_MIMOCODE,

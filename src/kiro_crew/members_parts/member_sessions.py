@@ -271,6 +271,7 @@ def select_provider_backend(
     path, and this function is an input to that gate, not a second one.
     """
     from kiro_crew.acp_backends import resolve_selected_backend
+    from kiro_crew.myiq_backend import follow_myiq_primary
 
     if backend_override is not None:
         backend = resolve_selected_backend(backend_override)
@@ -283,6 +284,7 @@ def select_provider_backend(
         return backend
     if crew_backend is not None:
         backend = crew_backend.backend
+        backend = follow_myiq_primary(configured_default, backend)
         if crew_backend.harness_fallback:
             logger.info(
                 "Crew bot session %s: routing to acp_backend=%r (agents.%s.acp_backend=%r "
@@ -313,6 +315,7 @@ def select_provider_backend(
         return backend
     if is_member_session_key(session_key) or is_crewmate_worker_session(session_key):
         backend = resolve_selected_backend(member_backend)
+        backend = follow_myiq_primary(configured_default, backend)
         logger.info(
             "member session %s: routing to acp_backend=%r " "(agent.member_acp_backend=%r)",
             session_key,

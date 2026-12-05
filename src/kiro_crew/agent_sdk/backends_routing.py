@@ -34,6 +34,7 @@ from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_KAS,
     ACP_BACKEND_KIRO,
     ACP_BACKEND_MIMOCODE,
+    ACP_BACKEND_MYIQ,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
     ACP_BACKEND_STRANDS,
@@ -148,6 +149,15 @@ ACP_BACKENDS_SIDE_READONLY = frozenset(
 # The channel TABLE lives in ``kiro_crew.acp._dispatch`` (wire field names are driver
 # detail); its rows carry no membership, so this set alone is the scope.
 ACP_BACKENDS_META_IDENTITY: FrozenSet[str] = frozenset({ACP_BACKEND_GOOSE})
+
+# Backends whose harness is Kiro Crew's own installed code, which asks
+# ``session/request_permission`` before every tool call it runs and keeps no allow list
+# of its own, so its permission surface is Crew-governed exactly while that code is on
+# the install-tree write fence (``myiq_permission_surface.permission_surface_fenced``).
+# Read by ``AcpClient._permission_surface_governed``, the precondition a member DM
+# session's session-control and crew-panel mounts ask on a backend whose routing is not
+# enforced; claude meets the same precondition through the settings file Crew seeds.
+ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE: FrozenSet[str] = frozenset({ACP_BACKEND_MYIQ})
 
 # Backends whose ``session/request_permission`` names no ``kind`` and whose
 # tool_call ``kind`` is SAFE to carry onto the permission event, so the gate's
@@ -503,6 +513,7 @@ class Routing(str, Enum):
 ACP_BACKEND_ROUTING: dict = {
     ACP_BACKEND_KIRO: Routing.AGENT_SPEC,
     ACP_BACKEND_KAS: Routing.AGENT_SPEC,
+    ACP_BACKEND_MYIQ: Routing.AGENT_SPEC,
     # Declared, not enforced: only the starting mode is read back
     # (``_pin_claude_starting_mode``), never the rest of the seeded settings, and
     # ``SEEDED_SETTINGS`` is outside ``tool_gate.ENFORCED_ROUTINGS``, so a claude

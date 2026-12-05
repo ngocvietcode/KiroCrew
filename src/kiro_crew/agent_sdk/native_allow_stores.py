@@ -29,6 +29,7 @@ from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_KAS,
     ACP_BACKEND_KIRO,
     ACP_BACKEND_MIMOCODE,
+    ACP_BACKEND_MYIQ,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
     ACP_BACKEND_STRANDS,
@@ -123,6 +124,8 @@ NATIVE_ALLOW_STORES_NONE: Mapping[str, str] = {
     ACP_BACKEND_STRANDS: "in the Python-project ACP mode Crew runs, the CLI consults "
     "no allow list of its own (its ~/.strands/cli.toml permissions apply to its "
     "terminal UI only); every call raises Crew's gate module interrupt",
+    ACP_BACKEND_MYIQ: "its stores, ~/.kiro/agents and ~/.kiro/settings/mcp.json, are "
+    "fenced by name in security.paths_lists",
 }
 
 #: A project's own harness config, refused for the file-edit tools in any directory:

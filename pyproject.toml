@@ -23,7 +23,9 @@ dynamic = ["dependencies", "optional-dependencies"]
 Homepage = "https://github.com/kirodotdev/KiroCrew"
 
 [project.scripts]
+myiq = "kiro_crew._bootstrap:main"
 kirocrew = "kiro_crew._bootstrap:main"
+myiq-cli = "kiro_crew.acp.myiq_server:main"
 
 [dependency-groups]
 # Pinned dev tool versions for reproducible CI. Bump as needed.

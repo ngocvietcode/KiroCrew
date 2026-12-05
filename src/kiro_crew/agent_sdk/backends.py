@@ -85,6 +85,9 @@ with no row here.
    * - ``ACP_BACKENDS_META_IDENTITY``
      - driver-internal (which harnesses publish a ``_meta`` tool identity, and so
        accept being refused when a frame classifies as nothing)
+   * - ``ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE``
+     - driver-internal (whose harness is Crew's own fenced code, so its permission
+       surface counts as Crew-governed)
    * - ``ACP_BACKENDS_SESSION_SHARING``
      - pre-session registry query (subagent session allocation)
    * - ``ACP_BACKENDS_CHAT_RUNTIME_SHARING``
@@ -527,6 +530,10 @@ ACP_BACKEND_COPILOT = "copilot"
 # strands-agents 1.67.0, the release the captures (``test/fixtures/acp_frames/strands/``)
 # were taken on.
 ACP_BACKEND_STRANDS = "strands"
+# Built-in MyIQ CLI ACP server (``python -m kiro_crew.acp.myiq_server``): speaks ACP v1
+# over stdio directly to a MyIQ / OpenAI-compatible Chat Completions endpoint,
+# requiring no external CLI binary and emitting ``session/request_permission`` per tool call.
+ACP_BACKEND_MYIQ = "myiq"
 # MiMo Code: Xiaomi's fork of OpenCode, a single binary that serves ACP itself
 # (``mimo acp``). It keeps OpenCode's permission rule algebra and its
 # ``debug config`` read-back, and its launch and mirror are its own modules
@@ -588,6 +595,7 @@ ACP_BACKENDS_KNOWN: FrozenSet[str] = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_COPILOT,
+        ACP_BACKEND_MYIQ,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_ANTIGRAVITY,
     }
@@ -613,6 +621,7 @@ ACP_BACKENDS_INDEPENDENT_SETUP: FrozenSet[str] = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_COPILOT,
+        ACP_BACKEND_MYIQ,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_ANTIGRAVITY,
     }
@@ -758,6 +767,7 @@ BASELINE_SELECTABLE_BACKENDS: FrozenSet[str] = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_COPILOT,
+        ACP_BACKEND_MYIQ,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_ANTIGRAVITY,
     }
@@ -787,6 +797,7 @@ POLICY_ID_BY_BACKEND: dict = {
     ACP_BACKEND_GOOSE: ACP_BACKEND_GOOSE,
     ACP_BACKEND_DEEPSEEK: ACP_BACKEND_DEEPSEEK,
     ACP_BACKEND_COPILOT: ACP_BACKEND_COPILOT,
+    ACP_BACKEND_MYIQ: ACP_BACKEND_MYIQ,
     ACP_BACKEND_MIMOCODE: ACP_BACKEND_MIMOCODE,
     ACP_BACKEND_ANTIGRAVITY: ACP_BACKEND_ANTIGRAVITY,
 }
@@ -1539,6 +1550,7 @@ from kiro_crew.agent_sdk.backends_routing import (  # noqa: E402,F401 - re-expor
     ACP_BACKENDS_CREW_FIRES_SPEC_HOOKS,
     ACP_BACKENDS_CREW_FIRES_SPEC_OBSERVER_HOOKS,
     ACP_BACKENDS_CREW_LOADS_SPEC_STEERING,
+    ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE,
     ACP_BACKENDS_DIRECT_CLIENT_CHILD_CALLS_MARKED,
     ACP_BACKENDS_HOOKS_LIST,
     ACP_BACKENDS_HOST_AUTH_CALLBACK,

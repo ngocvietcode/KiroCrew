@@ -1,6 +1,7 @@
 import { i18nT } from '../i18n/t'
 import { ApiError } from './apiError'
 import type { AcpBackendProbe } from './client/config'
+import { PRODUCT_NAME } from '../brand'
 
 /**
  * Which agent harness the gateway runs, read off `agent.acp_backend` in the
@@ -22,6 +23,9 @@ export const ACP_BACKEND_KIRO = 'kiro'
 /** The KAS backend's id (`ACP_BACKEND_KAS` on the gateway): kiro-cli's relay,
  *  which completes first-run setup on kiro-cli ACP support, not a kiro-cli login. */
 export const ACP_BACKEND_KAS = 'kas'
+
+/** The MyIQ CLI ACP backend's id (`ACP_BACKEND_MYIQ` on the gateway). */
+export const ACP_BACKEND_MYIQ = 'myiq'
 
 /** The off-by-default setting that lets the built-in engine sign in with a
  *  `KIRO_API_KEY`, named verbatim where the dashboard says the key is not used. */
@@ -131,6 +135,7 @@ export function acpBackendName(backend: { id: string; policy_id?: string }): str
     case 'opencode': return i18nT('pages.developer.agentBackendTab.opencode')
     case 'pi': return i18nT('pages.developer.agentBackendTab.pi')
     case 'strands': return i18nT('pages.developer.agentBackendTab.strands')
+    case 'myiq': return `${PRODUCT_NAME} CLI`
     default: return backend.policy_id || backend.id
   }
 }

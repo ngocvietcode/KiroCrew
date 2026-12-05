@@ -256,6 +256,7 @@ from kiro_crew.agent_parts.spec_unreadable import (
     _spec_hold_open,
 )
 from kiro_crew.agent_parts.spec_upgrades import (
+    _LEGACY_MYIQ_AGENT_FILES,
     _claim_propagated_model,
     _hooks_sanitized_mtimes,
     _load_existing_config,

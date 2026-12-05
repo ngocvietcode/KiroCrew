@@ -1,5 +1,5 @@
 import type { AcpBackendProbe } from '../../api/client'
-import { ACP_BACKEND_KAS, ACP_BACKEND_KIRO, acpBackendName, acpProbeBlocksUse, DEFAULT_ACP_BACKEND } from '../../api/acpBackend'
+import { ACP_BACKEND_KAS, ACP_BACKEND_KIRO, ACP_BACKEND_MYIQ, acpBackendName, acpProbeBlocksUse, DEFAULT_ACP_BACKEND } from '../../api/acpBackend'
 import { fmtList } from '../../i18n/format'
 import { i18nT } from '../../i18n/t'
 
@@ -23,7 +23,7 @@ const NAMED = [KAS, KIRO, CLAUDE]
  * leads because it is the default, and Strands sits directly under the two Kiro
  * harnesses by the owner's ruling.
  */
-const PINNED_ORDER = [KAS, KIRO, STRANDS]
+const PINNED_ORDER = [KAS, KIRO, STRANDS, ACP_BACKEND_MYIQ]
 
 /**
  * The harnesses that never carry the Experimental tag: the default a new install

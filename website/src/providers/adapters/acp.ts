@@ -405,7 +405,7 @@ export class AcpAdapter implements ProviderAdapter {
     // adapter is built once, so they must read the language at use time.
     get sessionProcess() { return i18nT('providers.adapters.acp.session_process') },
     processCountLabel: 'acp_cli',
-    configFile: 'kirocrew.json',
+    configFile: 'myiq.json',
     get pluginRegistryName() { return i18nT('providers.adapters.acp.plugin_registry_name') },
     get hooksSection() { return i18nT('providers.adapters.acp.hooks_section') },
   }
