@@ -270,7 +270,19 @@ USER_FACING_LINES: Tuple[_LineSpec, ...] = (
     # NOT: codex is served by the shared runtime for TRANSPORT reasons while reading
     # none of Crew's agent spec, so a line keyed on it would hand codex this claim
     # by the wrong route.
-    _LineSpec(LINE_CREW_TOOLS, ("ACP_BACKENDS_SESSION_MCP_ARRAY", "ACP_BACKENDS_KIRO_FAMILY")),
+    #
+    # ``ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE`` is the same second channel stated as a
+    # capability rather than a family: a host that mounts the agent spec's own
+    # servers by a channel other than the array. Every kiro-family host is in it,
+    # and so is any host that reads Crew's spec itself without being kiro.
+    _LineSpec(
+        LINE_CREW_TOOLS,
+        (
+            "ACP_BACKENDS_SESSION_MCP_ARRAY",
+            "ACP_BACKENDS_KIRO_FAMILY",
+            "ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE",
+        ),
+    ),
     _LineSpec(LINE_MEMBER_THREAD_TOOLS, ("ACP_BACKENDS_MEMBER_DISPATCH",)),
     _LineSpec(LINE_SIDE_CHAT_TOOLS, ("ACP_BACKENDS_SIDE_READONLY",)),
     # Three verbs carry a user's mid-turn message: kiro-cli's ``_session/steer``,
@@ -684,11 +696,6 @@ OFF_CARD_SETS: Mapping[str, str] = {
         "claude such a worker keeps only the built-ins of the native tools it keeps, so a "
         "built-in Crew has not mapped is left out too"
     ),
-    "ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE": (
-        "which channel carries the agent spec's own servers to the session, read by the "
-        "unresolved-ref detector. The servers arrive either way; a wrong membership is a "
-        "false diagnostic, which is a defect"
-    ),
     "ACP_BACKENDS_INLINE_COMPACTION": (
         "whether a manual /compact is awaited or immediate. The user sees /compact "
         "finish either way; a wrong membership is a hung wait, which is a defect"
@@ -824,6 +831,13 @@ OFF_CARD_SETS: Mapping[str, str] = {
         "spawn path, the install probe and the driver seams resolve argv from that "
         "table. Which code path builds the command; the session starts either way, "
         "and a wrong membership is a launch that fails, which is a defect"
+    ),
+    "ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE": (
+        "which proof lets a member DM session mount its session-control and crew-panel "
+        "servers on a harness whose routing is not enforced: the harness being Crew's own "
+        "fenced code. The member-thread-tools line already says whether those mounts "
+        "happen, so a card line would repeat it; a wrong membership mounts them on an "
+        "ungoverned surface or withholds them, which is a defect"
     ),
     "ACP_BACKENDS_STRUCTURED_REFUSAL": (
         "whether a refusal card gains a category line. Visible, and nothing a "

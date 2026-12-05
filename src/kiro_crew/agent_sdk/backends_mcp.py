@@ -324,6 +324,11 @@ def overlay_project_scope(backend: str, work_dir: Any) -> dict[str, Any]:
 # via ``_meta.kiro.customAgents``, ``test/fixtures/acp_frames/kas/client-meta-settings-live.jsonl``
 # (same run: the projected probe server's tool ran off the empty array). In each
 # the model called ``@probe/probe_codeword`` and it returned ``tangerine-42``.
+# MyIQ is the third member: ``acp/myiq_server.py`` resolves ``--agent`` and mounts the
+# spec's ``mcpServers`` itself, and its array carries only member mounts.
+#
+# The harness card reads this set too, as a channel for its Crew-tools line
+# (``backend_cards``): a host that mounts Crew's spec itself has Crew's tools.
 ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE = frozenset(
     {ACP_BACKEND_KIRO, ACP_BACKEND_KAS, ACP_BACKEND_MYIQ}
 )

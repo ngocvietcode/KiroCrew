@@ -49,6 +49,7 @@ from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_DEEPSEEK,
     ACP_BACKEND_KAS,
     ACP_BACKEND_KIRO,
+    ACP_BACKEND_MYIQ,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
     Routing,
@@ -373,6 +374,10 @@ def test_core_counts_per_harness_are_pinned() -> None:
         # an option, and a second session/prompt sent mid-turn was answered at once
         # without joining the running turn, so it is not a steer channel.
         "mimocode": 4,
+        # MyIQ CLI: Crew tools (it mounts the agent spec's servers itself), member
+        # thread tools and the model switch. No read-only side chat, no steer, no
+        # /compact, and its config options carry no effort.
+        "myiq": 3,
         "opencode": 6,
         "pi": 6,
         # Crew's tools, read-only side chat, and effort and model (both moved by a
@@ -401,6 +406,9 @@ def test_crew_tools_are_available_on_both_channels_and_absent_on_neither() -> No
     assert crew_tools(ACP_BACKEND_KIRO) is True
     assert crew_tools(ACP_BACKEND_DEEPSEEK) is True
     assert crew_tools(ACP_BACKEND_PI) is True
+    # Outside both the array and the kiro family, but it mounts the spec's own
+    # servers itself (ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE).
+    assert crew_tools(ACP_BACKEND_MYIQ) is True
     assert crew_tools("not-a-known-harness") is False
 
 
