@@ -39,6 +39,7 @@
 #   UNIVERSAL=0 TARGET_ARCH=x86_64 bash ...    # macOS: single-arch DMG for a named arch
 #   SKIP_FRONTEND=1 bash packaging/...         # reuse an already-staged dist
 #   SKIP_ELECTRON=1 bash packaging/...         # stop after the backend binary
+#   WIN_DIR_ONLY=1 bash packaging/...          # Windows: only dist/win-unpacked, no NSIS installer
 #   BUNDLE_KIRO_CLI=1 bash packaging/...       # also stage a pinned kiro-cli (off by default)
 #   BUNDLE_KAS=0 bash packaging/...            # ship without the bundled KAS engine
 set -euo pipefail
@@ -807,13 +808,16 @@ build_backend_windows() {
   # interactive cmd window keeps their own PYTHONPATH afterwards.
   mkdir -p "$out/bin"
   printf '@echo off\r\nsetlocal\r\nset "PYTHONPATH="\r\nset "PYTHONHOME="\r\n"%%~dp0..\\python.exe" -s -P -m kiro_crew %%*\r\n' > "$out/bin/kirocrew.cmd"
+  printf '@echo off\r\nsetlocal\r\nset "PYTHONPATH="\r\nset "PYTHONHOME="\r\n"%%~dp0..\\python.exe" -s -P "%%~dp0..\\Lib\\site-packages\\kiro_crew\\acp\\myiq_server.py" %%*\r\n' > "$out/bin/myiq-cli.cmd"
   # pip also dropped Scripts\kirocrew.exe, whose embedded shebang is THIS build
   # machine's absolute python.exe path, so it dies with "Fatal error in
   # launcher" once the bundle is installed anywhere else. Replace it
   # with the same relocatable shim: Scripts\ is one level below the bundle
   # root like bin\, so "%~dp0..\python.exe" resolves the same interpreter.
   rm -f "$out/Scripts/kirocrew.exe" "$out/Scripts/kirocrew-script.py"
+  rm -f "$out/Scripts/myiq-cli.exe" "$out/Scripts/myiq-cli-script.py"
   printf '@echo off\r\nsetlocal\r\nset "PYTHONPATH="\r\nset "PYTHONHOME="\r\n"%%~dp0..\\python.exe" -s -P -m kiro_crew %%*\r\n' > "$out/Scripts/kirocrew.cmd"
+  printf '@echo off\r\nsetlocal\r\nset "PYTHONPATH="\r\nset "PYTHONHOME="\r\n"%%~dp0..\\python.exe" -s -P "%%~dp0..\\Lib\\site-packages\\kiro_crew\\acp\\myiq_server.py" %%*\r\n' > "$out/Scripts/myiq-cli.cmd"
   # Every other pip console script in Scripts\ (httpx, pwcpp, tqdm, ...) has
   # the same frozen shebang, and env.py puts Scripts\ on every agent's PATH.
   # Turn each into a relocatable <name>.cmd; native uv.exe is left alone.
@@ -946,6 +950,10 @@ resolver_gate() {
 # --- 3. Build the backend tree(s) --------------------------------------------
 rm_rf_resilient "$ELECTRON_DIR/backend-dist"
 mkdir -p "$ELECTRON_DIR/backend-dist"
+# pip builds the checkout in place, and setuptools copies sources into ./build/lib
+# without removing what is no longer in src/: a module deleted or renamed since the
+# last build would otherwise ship in the bundle beside its replacement.
+rm_rf_resilient "$ROOT/build"
 
 if [ "$UNIVERSAL" = "1" ]; then
   log "Provisioning PBS interpreters (arm64 + x86_64) via uv…"
@@ -1057,8 +1065,14 @@ if [ -n "${KIROCREW_MANAGED_INSTALL_MARKER:-}" ]; then
     // The reader honours one updatePrompts value and ignores any other, which
     // would ship the core update dialogs beside the edition widget meant to own them.
     if ("updatePrompts" in parsed && parsed.updatePrompts !== "edition") { console.error("marker field \"updatePrompts\" must be \"edition\", the only value the reader honours"); process.exit(1); }
-    if (!parsed.updateCommand) { console.error("marker has no updateCommand: it would disable updates without offering any"); process.exit(1); }
-    if (!parsed.checkCommand) { console.error("marker has updateCommand but no checkCommand: every managed-lane check will fail; no update will ever be offered"); process.exit(1); }
+    // A BARE marker (managedBy only, no command) turns the app updater off: it is
+    // never armed and the feed is never contacted. It is accepted only when it
+    // names its owner, so About can say who ships updates; a marker that names a
+    // command needs both, or the managed lane would check with nothing to run.
+    const bare = !parsed.updateCommand && !parsed.checkCommand;
+    if (bare && !parsed.managedBy) { console.error("marker has no updateCommand and no managedBy: it would disable updates without saying who owns them"); process.exit(1); }
+    if (!bare && !parsed.updateCommand) { console.error("marker has checkCommand but no updateCommand: it would disable updates without offering any"); process.exit(1); }
+    if (!bare && !parsed.checkCommand) { console.error("marker has updateCommand but no checkCommand: every managed-lane check will fail; no update will ever be offered"); process.exit(1); }
     // resolveRelaunchPath (auto-update.js) drops anything that is not absolute
     // or ~/-relative, and the lane would then quietly relaunch the old path.
     // The app may run on either platform family, so an absolute path in the
@@ -1869,6 +1883,11 @@ log "Packaging desktop app (electron-builder, version: $KC_VERSION)…"
     run_electron_builder_with_retry "${EB_ARGS[@]}"
   elif [ "$OS" = "windows" ]; then
     EB_ARGS+=( --win )
+    # WIN_DIR_ONLY=1 stops at dist/win-unpacked: no NSIS installer is compressed,
+    # which is most of the packaging time. For local runs; a release needs the installer.
+    if [ "${WIN_DIR_ONLY:-0}" = "1" ]; then
+      EB_ARGS+=( --dir )
+    fi
     run_electron_builder_with_retry "${EB_ARGS[@]}"
   else
     # One invocation PER FORMAT, each preceded by its own beacon stamp, so the

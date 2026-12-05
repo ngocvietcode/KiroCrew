@@ -24,6 +24,7 @@ const launchLog = createLaunchLog({
 
 const { findConfiguredDashboardPort } = require("./data-home");
 const { onQuitForUpdate } = require("./close-action");
+const { createQuitHold } = require("./quit-hold");
 const { defaultedPort } = require("./gateway-auth-hint");
 const {
   classifyBundleLocation,
@@ -257,8 +258,8 @@ app.name = identityFamily(app.getVersion()) === "nightly"
 // remain side-by-side with stable, matching the packaged app IDs.
 if (process.platform === "win32") {
   const appUserModelId = identityFamily(app.getVersion()) === "nightly"
-    ? "com.amazon.kiro.crew.nightly"
-    : "com.amazon.kiro.crew";
+    ? "com.myiq.desktop.nightly"
+    : "com.myiq.desktop";
   // LTS: the production ID plus ".lts", the packaged win.appId build-desktop.sh
   // derives from package.json build.appId (electron-builder strips `build` from
   // the packaged package.json, so it cannot be read here).
@@ -422,6 +423,8 @@ function scanCrashArtifacts() {
   }
   return crashScan;
 }
+
+const quitHold = createQuitHold({ app, log: (line) => glog(line) });
 
 const requestQuit = () => {
   // Window close handlers consult this synchronously. Set it before app.quit()
@@ -1052,13 +1055,16 @@ app.on("before-quit", () => {
   } catch {
     // Best effort during quit.
   }
-  gateway.stopOnQuit({ userStop: !quittingForUpdate && !osSessionEnding && !isRelaunching() });
+  quitHold.track(gateway.stopOnQuit({ userStop: !quittingForUpdate && !osSessionEnding && !isRelaunching() }));
 });
 
 // Release only the shell summon accelerator. Mochi owns and removes its own
 // shortcuts on the before-quit path above.
-app.on("will-quit", () => {
+app.on("will-quit", (event) => {
   ipcRegistrar.unregisterGlobalHotkey();
+  // The stop begun on before-quit is still in flight: exiting now would leave
+  // the gateway and its children running on the port (see quit-hold.js).
+  quitHold.onWillQuit(event);
 });
 
 app.on("window-all-closed", () => {
