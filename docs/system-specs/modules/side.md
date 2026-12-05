@@ -689,13 +689,13 @@ with `base_spec_missing` before a session exists.
 **The allowance is a harness capability, granted by positive membership.**
 Whether a side turn may execute read-only tools at all is
 `ACP_BACKENDS_SIDE_READONLY` (`agent_sdk/backends_routing.py`, harness-parity H6):
-kiro-cli, KAS, claude, goose, deepseek and strands. A harness has its own pre-approval surface
+kiro-cli, KAS, claude, goose, deepseek, strands and MyIQ. A harness has its own pre-approval surface
 (claude-agent-acp `permissions.allow` / `bypassPermissions`, KAS `permissions`
 rules from its own store, goose's `permission.yaml`) that the host gate cannot see: a call it pre-approves
 would run with no READ_ONLY decision and no SEL row. A member therefore starts
 the side session in a shape where that surface cannot reach a write — kiro-cli
 through the derived spec above, KAS through the same spec taken over the wire,
-claude and goose through the session shapes below, deepseek through Crew's verified gate plugin, and strands through Crew's gate module. KAS receives `<agent>--readonly` as a
+claude and goose through the session shapes below, deepseek through Crew's verified gate plugin, strands through Crew's gate module, and MyIQ through the derived spec as kiro-cli does. KAS receives `<agent>--readonly` as a
 projected custom agent (`acp/kas_agents` puts it in `customAgents`), and the
 derivation empties its `permissions` block with the other grants, so every KAS
 tool call raises `session/request_permission` (measured on kiro-cli 2.29.0,
@@ -747,6 +747,16 @@ command included, carries `side_read_only_refusal` and is refused in
 `llm_helpers` before the gate, so the gate's shell classifier never sees it. The
 prompt is `SIDE_BOUNDARY_PROMPT_FILE_READS`: file reads only, no shell, search
 or web. Thread replies take the same posture (`THREAD_BOUNDARY_PROMPT_FILE_READS`).
+MyIQ's harness is Crew's own `acp/myiq_server.py`: it keeps no allow list and
+sends `session/request_permission` before every call it runs, built-in or MCP
+(`ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE`), and it reads `<agent>--readonly`
+from the kiro agent registry under `--agent`. Its frames stamp
+`_meta.kiro.toolName`, so `fs_read` is proven from the host read-only allowlist
+and a read-only `execute_bash` command from its recovered command. Its `grep` and
+`glob` state `kind: search`, which `READ_ONLY` takes for no built-in, and
+`list_directory` is on no allowlist, so all three are refused, and the side and
+thread prompts name no search (`searches_available` off). Replayed from the
+server's own frames in `test_side_readonly_myiq.py`.
 Another
 harness may have its own pre-approval surface the host gate cannot see. Off the set,
 or with the harness unknown because the config never loaded, `_run_side_turn`

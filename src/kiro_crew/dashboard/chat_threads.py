@@ -30,6 +30,7 @@ from aiohttp import web
 from kiro_crew import name_grant, redaction_seams
 from kiro_crew.acp_backends import (
     ACP_BACKEND_GOOSE,
+    ACP_BACKEND_MYIQ,
     ACP_BACKEND_STRANDS,
     ACP_BACKENDS_SIDE_READONLY,
 )
@@ -1143,6 +1144,8 @@ async def _thread_turn_body(
             tools_available = False
         goose_thread = tools_available and backend == ACP_BACKEND_GOOSE
         strands_thread = tools_available and backend == ACP_BACKEND_STRANDS
+        # As on a Side Chat turn: MyIQ's grep and glob are refused under READ_ONLY.
+        myiq_thread = tools_available and backend == ACP_BACKEND_MYIQ
         session_kwargs: dict[str, Any] = {}
         if claude_thread or goose_thread or strands_thread:
             agent: str | None = kiro_agent or slot_agent
@@ -1191,7 +1194,7 @@ async def _thread_turn_body(
             tools_available=tools_available,
             shell_available=shell_available,
             file_reads_available=not goose_thread,
-            searches_available=not strands_thread,
+            searches_available=not (strands_thread or myiq_thread),
         )
         try:
             # The main chat's credential pass: the text is ``redact(raw)`` byte for

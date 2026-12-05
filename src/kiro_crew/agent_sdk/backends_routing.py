@@ -104,6 +104,16 @@ from kiro_crew.agent_sdk.backends import (
 #   refused and left no file. No MCP server is mounted, only that built-in ``read``
 #   is named ``fs_read`` (``acp._dispatch.is_strands_side_read``), and every other
 #   call is refused before the gate (``side_read_only_refusal``).
+# * myiq: its harness is Crew's own ``acp/myiq_server.py``, which keeps no allow list
+#   and asks before every call it runs, built-in or MCP
+#   (``ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE``). It runs under the derived
+#   ``<agent>--readonly`` spec, as kiro-cli does, and stamps each call's
+#   ``_meta.kiro.toolName``. Replayed from the server's own frames
+#   (``test_side_readonly_myiq.py``): ``fs_read`` and a read-only shell command are
+#   approved; writes, edits, a writing or executing shell command, an MCP tool named
+#   ``fs_read`` and a read of a credential file are refused. Its ``grep`` and
+#   ``glob`` state ``kind="search"``, which the READ_ONLY gate does not take, so
+#   they are refused too and its side prompt names no search.
 #
 # Off this set (and on goose off POSIX) the side turn runs ``REJECT_ALL`` and its
 # footer says tools are unavailable:
@@ -124,6 +134,7 @@ ACP_BACKENDS_SIDE_READONLY = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_STRANDS,
+        ACP_BACKEND_MYIQ,
     }
 )
 

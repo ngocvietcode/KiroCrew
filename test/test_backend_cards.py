@@ -375,9 +375,9 @@ def test_core_counts_per_harness_are_pinned() -> None:
         # without joining the running turn, so it is not a steer channel.
         "mimocode": 4,
         # MyIQ CLI: Crew tools (it mounts the agent spec's servers itself), member
-        # thread tools and the model switch. No read-only side chat, no steer, no
+        # thread tools, read-only side chat and the model switch. No steer, no
         # /compact, and its config options carry no effort.
-        "myiq": 3,
+        "myiq": 4,
         "opencode": 6,
         "pi": 6,
         # Crew's tools, read-only side chat, and effort and model (both moved by a

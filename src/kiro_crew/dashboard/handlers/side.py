@@ -22,6 +22,7 @@ from kiro_crew import name_grant, redaction_seams
 from kiro_crew.acp.client import AcpAuthRequired
 from kiro_crew.acp_backends import (
     ACP_BACKEND_GOOSE,
+    ACP_BACKEND_MYIQ,
     ACP_BACKEND_STRANDS,
     ACP_BACKENDS_SIDE_READONLY,
 )
@@ -610,7 +611,7 @@ async def _run_side_turn(
         # of the harness (``ACP_BACKENDS_SIDE_READONLY``, harness-parity H6),
         # never a negation. A harness's own pre-approval surface is one the gate
         # cannot see, so each member confines its side session so that surface
-        # cannot reach a write: kiro-cli through the derived agent spec below,
+        # cannot reach a write: kiro-cli and MyIQ through the derived agent spec below,
         # claude-agent-acp through the session options its client sends for
         # ``side_read_only``, goose through the separate goose home its launch
         # builds for ``side_read_only``, Strands through its gate module, which
@@ -623,6 +624,9 @@ async def _run_side_turn(
         claude_side = tools_available and is_claude_backend_name(side_backend)
         goose_side = tools_available and side_backend == ACP_BACKEND_GOOSE
         strands_side = tools_available and side_backend == ACP_BACKEND_STRANDS
+        # MyIQ runs under the derived spec below, like kiro-cli, but its grep and glob
+        # state ``kind="search"``, which READ_ONLY refuses: the prompt names no search.
+        myiq_side = tools_available and side_backend == ACP_BACKEND_MYIQ
         side_session_kwargs: dict[str, Any] = {}
         if strands_side:
             # Strands reads no kiro agent spec. Every call asks through Crew's gate
@@ -780,7 +784,7 @@ async def _run_side_turn(
             tools_available=tools_available,
             shell_available=shell_available,
             file_reads_available=not goose_side,
-            searches_available=not strands_side,
+            searches_available=not (strands_side or myiq_side),
             cfg=cfg,
         )
         try:
