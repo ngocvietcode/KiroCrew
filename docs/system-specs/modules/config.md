@@ -995,6 +995,7 @@ names that test; every other report-only row gives its plain reason:
 | `memory.embedding_idle_evict_secs` | 3600 -> "auto", #36969 | reports | an hour is a deliberate idle release; a stored number is always kept, so `"auto"` (600 s on a machine with 16 GiB or less, 3600 elsewhere) reaches a fresh install and an install that adopts it. Only on a small machine (`applies`): elsewhere `"auto"` is 3600 (carries a `note`) |
 | `telemetry.retention_days` | 0 -> 30, #22397 | reports | 0 is the documented "no age limit"; adopting prunes metric shards older than 30 days, which cannot be undone (carries a `note`) |
 | `telemetry.max_total_mb` | 0 -> 100, #22397 | reports | 0 is the documented "no size limit"; adopting prunes the oldest metric shards past 100 MB, which cannot be undone (carries a `note`) |
+| `agent.mcp_registry_mode` | true -> false, myiq: mcp registry off by default | reports | true is what an account an enterprise MCP registry governs sets on purpose; while it holds, every agent-spec MCP server is withheld on MyIQ and KAS, app servers included (carries a `note`) |
 | `instances.enabled` | false -> true, #39300 | reports | false is the owner's way to keep this gateway from opening SSH or SSM tunnels to remote crews; adopting would open them without consent. Its `note` says what the setting does and how to turn it on |
 | `memory.index.mode` | "off" -> "on", 0.16.0 | adopts | -- (only in a `config.json` whose `meta.lastTouchedVersion` stamp (`applies`) names a build before 0.16.0, its dev, rc, insider and nightly pre-releases included: those builds materialized the old default (main said 0.16.0 and still shipped `off`), and holding it makes every recall on a large store read the whole store. An `off` that a 0.16.0 release or later wrote, a hand-written one with no stamp, one that `config set`, a Settings save or `kirocrew config defaults --keep` acknowledged, and one set after the one-shot adoption are kept. `config defaults` holds every load it makes before it runs, so they adopt nothing and write nothing back, and `--keep` reaches the stored value. The gateway's stamp refresh keeps the old stamp while the adoption is due; a delta writer or a `save()` that lands between a deferred load and the adoption still restamps the file, and its `off` is then kept. The ledger is written before the config, so a failure after the ledger write (a disk error between the two writes) is not retried; `doctor` and `kirocrew config defaults` still list the drift and `--adopt` applies it. Replaced once, with the restore command in the load-path warning: a pre-0.16 owner's deliberate `off` (the same bytes as the materialized default); a hand edit to `off` on a file still stamped pre-0.16, made before the first load; and, on a pre-release built after this change, an `off` nobody acknowledged. The base `off` is removed even where `config.local.json` supplies `off`; the overlay still runs. A stable 0.16.0 promoted from a candidate's rc-stamped bytes (`release.yml` `promote_mode`) carries the same pre-release limit) |
 
@@ -1867,6 +1868,119 @@ resolves `0` (auto) values against a caller-supplied automatic Crew width and ca
 per-person limits at the Crew's. Every switch that changes behaviour is off by
 default. Defaults and meanings: [shared-crew.md](shared-crew.md) section 4, Defaults
 and API.
+
+## MyIQ CLI sign-in (`myiq`)
+
+`config/sections_myiq.py` owns the section (`base_url`, `client_id`, both
+`restart=True`); `myiq_backend.export_myiq_settings` carries it out.
+`cli_server._gateway()` calls it right after `KiroCrewConfig.load()`: each non-empty
+value becomes `MYIQ_BASE_URL` / `MYIQ_CLIENT_ID` in `os.environ` unless that
+variable is already set, so the dashboard sign-in handlers and every `myiq_server`
+child (whose environment passes these names through,
+`acp/harness/myiq.py::_MYIQ_ENV_KEYS`) read them where they already looked.
+Precedence is environment, then `config.json`, then the built-in default (the VPBank
+test portal and client `app:test-crew`, `myiq_cli/base.py`). A `base_url` that is not
+an `http(s)` address with a host is dropped at load with a warning. The section holds
+no secret. A change needs a gateway restart: nothing re-reads it while running.
+
+## Authenticating proxy (`network`)
+
+`config/sections_network.py` owns the section; `src/kiro_crew/auth_proxy/` owns the
+behaviour. Every key is `restart=True`: the proxy is decided once, at gateway start.
+
+- **Where it starts.** `cli_server._gateway()` calls `auth_proxy.start_for_gateway(cfg)`
+  right after `KiroCrewConfig.load()` and before `run_gateway`, so no service has opened a
+  connection yet. With `proxy_enabled` off it does nothing. It never raises: a proxy that
+  cannot start leaves `os.environ` as it was and logs one `auth-proxy: not started:` line
+  naming why (no proxy URL, an `https://` or loopback upstream, a missing vault secret, a
+  process that did not report a port).
+- **What it changes.** On success it sets `HTTP_PROXY`, `HTTPS_PROXY` and their lowercase
+  spellings to `http://crew:<token>@127.0.0.1:<port>`, `NO_PROXY`/`no_proxy` to the boot
+  `NO_PROXY` plus `proxy_no_proxy` plus `localhost,127.0.0.1,::1`, and
+  `KIROCREW_AUTH_PROXY_ORIGIN` to the upstream without credentials. Every child spawned
+  afterwards inherits them: `sandbox_spawn.scrub_agent_subprocess_env` does not drop proxy
+  variables. The gateway's own clients read them per request through
+  `http_proxy.resolve_proxy`.
+- **The process.** `python -s -P -m kiro_crew.auth_proxy`, its own process group, no
+  console window. The gateway writes one JSON line on its stdin (token, upstream,
+  username, password, `no_proxy`, port) and keeps the pipe open; the process answers
+  `{"port": N}` or `{"error": ...}` on stdout and exits when stdin closes, so it ends with
+  the gateway. Its stderr is copied into the gateway log. An exited process is restarted
+  on the same port and token (the backoff is `RESTART_BACKOFF_SECS`), because running
+  children already hold that URL.
+- **Upstream and credentials.** `proxy_url`, else the `HTTPS_PROXY`/`HTTP_PROXY` the
+  gateway started with (when that is the loopback URL of an earlier gateway,
+  `KIROCREW_AUTH_PROXY_ORIGIN`). Only `http://` upstreams. With `proxy_username` set the
+  password is the vault entry `proxy_password` names (`secret://NAME`). A plain value is
+  refused at write time by `loader_document._refuse_proxy_password_plaintext` (part of
+  `_refuse_unpublishable`, so `kirocrew config set` and dashboard writes alike), unless
+  this write leaves a value already on disk unchanged; at load a plain value reads as
+  empty with a warning. Without it, credentials in the
+  environment URL are used, with a warning to move them to the vault. Basic is sent
+  preemptively on every upstream request.
+- **Sign-in mode (`proxy_auth`).** `auth.resolve_auth_mode` is the one rule, shared by the
+  supervisor and the dashboard test: `basic` and `windows` mean themselves; `auto` (the
+  default) is Basic when a user name is set, so an existing Basic setup keeps working, and
+  otherwise the Windows account where SSPI exists (`none` elsewhere). An unknown value
+  reads as `auto` with a warning. `windows` off Windows refuses the launch.
+- **Windows sign-in.** `auth_proxy/sspi.py` calls SSPI through ctypes
+  (`AcquireCredentialsHandleW` / `InitializeSecurityContextW`) as the account the proxy
+  process runs as; no password is read or stored. `WindowsAuth` waits for the proxy's
+  `407`, prefers `Negotiate` (Kerberos when `HTTP/<proxy host>` can be ticketed, else
+  NTLM) over `NTLM`, and remembers the choice so later connections send their first token
+  at once. One credential handle per package is shared; each connection gets its own
+  context, stepped in a worker thread (Kerberos may reach the domain controller).
+  A token the package asks to complete (`SEC_I_COMPLETE_NEEDED`) goes through
+  `CompleteAuthToken` before its buffer is freed.
+- **The exchange** (`auth_proxy/handshake.py`) is shared by `CONNECT`, plain HTTP and the
+  connection test. Each leg of NTLM/Negotiate stays on one upstream connection: every
+  `407` body is read to its end (`Content-Length` or chunked, at most 1 MiB), and a
+  connection the proxy closes is replaced only before the first token of an exchange;
+  closed mid-exchange, the attempt is a rejection. A plain-HTTP request through the
+  upstream is held whole (at most 1 MiB; chunked gets 411, larger 413) so each leg can
+  resend it.
+- **What the proxy serves.** It binds 127.0.0.1 only and serves a request only when its
+  `Proxy-Authorization: Basic` password equals the token (`hmac.compare_digest`);
+  otherwise 407 with a Basic challenge. `CONNECT` tunnels end to end (TLS is never
+  terminated); a plain-HTTP absolute-form request is forwarded once with
+  `Connection: close`. Loopback, link-local and unspecified destinations get 403. A
+  `no_proxy` host is reached directly. An upstream 407 is answered 407 without relaying the
+  upstream's challenge, and logged with the scheme, user and the schemes the upstream
+  offers; an unreachable upstream is 502. At most 256 tunnels at once (503 beyond). No log
+  line carries a header value, password or token (`test_no_log_call_in_the_proxy_touches_a_secret`).
+- **Dashboard API** (`dashboard/handlers/network_proxy.py`, routes in
+  `dashboard/routes/myiq.py`, registered last in `_REGISTRARS`). All three are owner
+  only (403 `owner_only` otherwise) and audited to SEL without values.
+  `GET /api/network/proxy` answers the saved keys, `has_password` (whether the vault
+  holds the entry `proxy_password` names; the password is never returned),
+  `restart_required` (a save happened since this gateway started), and
+  `auth_proxy.supervisor.running_status()`: `running` (port, upstream, user, `no_proxy`)
+  or `null` with `not_started` naming the boot refusal. `POST /api/network/proxy` saves
+  the keys through `run_config_write(update_config_locked)`; a typed `password` is stored
+  in the vault as `NETWORK_PROXY_PASSWORD` and the key set to its reference,
+  `clear_password` removes that entry, and an `https://` URL is refused 400.
+  `POST /api/network/proxy/test` runs `auth_proxy.probe.probe_upstream`: one
+  `CONNECT oidc.us-east-1.amazonaws.com:443` through the given upstream (the stored
+  password when none is typed; `auth` picks the sign-in like `proxy_auth`), answering
+  `outcome` `ok` (with the `scheme` that signed in), `rejected` (with the schemes the
+  proxy offers), `refused`, `unreachable`, `timeout` or `bad_response`.
+- **Dashboard UI.** Not in core: the MyIQ edition (`editions/myiq/`, composed by
+  `packaging/build-myiq.sh` through the Overview status-card seam) draws a Company
+  proxy card that opens the settings dialog. A stock build has no UI for these keys.
+- **Company CA for children** (`ca_bundle_env.export_for_children`, called by
+  `cli_server._gateway()` just before the proxy starts, at every gateway start whether
+  or not `proxy_enabled` is on). It writes the system certificates to
+  `~/.myiq-cli/system-ca-bundle.pem` and names that file in each CA variable that is
+  still unset, so every child inherits it: `NODE_EXTRA_CA_CERTS` on every platform (Node
+  adds it to its own CAs), and on Windows also `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and
+  `AWS_CA_BUNDLE`. Those three replace a client's default CAs, so they are set only
+  where the bundle holds the whole system store; off Windows the bundle carries no
+  macOS Keychain certificate and `_ssl_compat` chooses them. A value already set is
+  never changed. A bundle that cannot be written leaves the environment as it was, with
+  one warning.
+- **Not covered yet.** A Windows sign-in as an account other than the logged-on one,
+  NTLM/Kerberos off Windows, PAC/WPAD discovery, a macOS Keychain CA for children, and
+  CLI commands run outside the gateway.
 
 ## Connected computers (`dashboard.feature_previews.connected_computers`)
 

@@ -1731,12 +1731,11 @@ class ContextBuilder:
         if bot_name:
             self._bot_name = bot_name
         else:
-            cfg = KiroCrewConfig.load()
-            provider = cfg.agent.provider
             # The joined spelling is the {bot_name} value the prompt
             # substitutes, not prose about the product: respelling it would
             # change what the model is told to answer to.
-            self._bot_name = "KiroCrew" if is_claude_code(provider) else "Kiro"  # brand-ok
+            self._bot_name = "MyIQ"  # brand-ok
+        # Register default memory in the workspace cache
         _memory_stores[_DEFAULT_KEY] = self.memory
 
     # ── Per-session delivery records (context_assembly/delivery_records.py) ──

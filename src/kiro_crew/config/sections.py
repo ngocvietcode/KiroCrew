@@ -413,6 +413,15 @@ from kiro_crew.config.sections_limits import (  # noqa: F401
     parse_autocompact_pct,
     read_warm_task_brief_away_minutes,
 )
+from kiro_crew.config.sections_myiq import (  # noqa: F401
+    MyIQConfig,
+    build_myiq_config,
+)
+from kiro_crew.config.sections_network import (  # noqa: F401
+    NetworkConfig,
+    build_network_config,
+    proxy_password_is_plaintext,
+)
 from kiro_crew.config.sections_session import (  # noqa: F401
     BOT_MAX_WORKERS_CONDUCTING,
     BOT_MAX_WORKERS_DEFAULT,
@@ -602,6 +611,8 @@ _OWNERS = (
     "kiro_crew.config.sections_browser",
     "kiro_crew.config.sections_decisions",
     "kiro_crew.config.sections_telemetry",
+    "kiro_crew.config.sections_network",
+    "kiro_crew.config.sections_myiq",
 )
 for _owner in _OWNERS:
     _importlib.import_module(_owner)
@@ -619,6 +630,13 @@ _sys.modules[__name__].__class__ = _facade_mirror.MirroredModule
 __all__ = sorted(name for name in set(globals()) | set(_EXPORTS) if not name.startswith("_"))
 
 if TYPE_CHECKING:  # the owner-defined names this module serves, for type checkers
+    from kiro_crew.config.sections_network import (  # noqa: F401
+        PROXY_AUTH_MODES,
+        SECRET_REF_PREFIX,
+        _auth_mode,
+        _is_secret_ref,
+        _password_ref,
+    )
     from kiro_crew.config.sections_stt import (  # noqa: F401
         _LAST_WARNED_TRANSCRIBE_LANGUAGES,
         _LAST_WARNED_TRANSCRIBE_VOCABULARY,

@@ -39,13 +39,14 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# The data root nests under kiro-cli's own home ``~/.kiro/`` so all Kiro-family
-# apps share one base for a user to secure; ``config_dir()`` defaults to
-# ``~/.kiro/crew``. ``CONFIG_DIR_NAME`` stays a POSIX-style relative literal so
-# string checks (e.g. the security keystone) can match it uniformly.
-KIRO_BASE_DIR_NAME = ".kiro"
-CONFIG_DIR_LEAF = "crew"
-CONFIG_DIR_NAME = f"{KIRO_BASE_DIR_NAME}/{CONFIG_DIR_LEAF}"  # ".kiro/crew"
+# ``config_dir()`` defaults to ``~/.myiq``: the base directory IS the data root,
+# so the leaf is empty (``Path`` drops an empty segment). Readers that rebuild the
+# default as ``home / KIRO_BASE_DIR_NAME / CONFIG_DIR_LEAF`` still get ``~/.myiq``.
+# ``CONFIG_DIR_NAME`` stays a POSIX-style relative literal so string checks (e.g.
+# the security keystone) can match it uniformly.
+KIRO_BASE_DIR_NAME = ".myiq"
+CONFIG_DIR_LEAF = ""
+CONFIG_DIR_NAME = "/".join(p for p in (KIRO_BASE_DIR_NAME, CONFIG_DIR_LEAF) if p)  # ".myiq"
 
 # The pre-move top-level home (``~/.kirocrew``). One constant so the security
 # keystone, autonudge, seed and other legacy-path readers share it.
@@ -96,7 +97,7 @@ _HOME_CREATE_MODE = 0o777 if sys.platform == "win32" else 0o700
 
 
 def _default_home() -> Path:
-    """Resolve the default (non-override) data root: ``~/.kiro/crew``."""
+    """Resolve the default (non-override) data root: ``~/.myiq``."""
     return Path.home() / KIRO_BASE_DIR_NAME / CONFIG_DIR_LEAF
 
 
@@ -352,7 +353,7 @@ def _valid_override_home() -> Path | None:
     :data:`_override_home_pin`.
     """
     global _override_home_pin
-    override = os.environ.get("KIROCREW_HOME")
+    override = os.environ.get("MYIQ_HOME") or os.environ.get("KIROCREW_HOME")
     if not override:
         return None
     pin = _override_home_pin
@@ -801,7 +802,7 @@ def config_dir() -> Path:
     # Before the memo, which is process-wide: a thread's pin must not enter it.
     if _pinned_homes and (pinned := _pinned_homes.get(threading.get_ident())) is not None:
         return pinned
-    override_raw = os.environ.get("KIROCREW_HOME")
+    override_raw = os.environ.get("MYIQ_HOME") or os.environ.get("KIROCREW_HOME")
     memo = _config_dir_memo
     if memo is not None and memo[0] == override_raw and memo[1] is _resolved_home:
         return memo[2]
@@ -813,10 +814,10 @@ def config_dir() -> Path:
         p.mkdir(parents=True, exist_ok=True, mode=_HOME_CREATE_MODE)
         _config_dir_memo = (override_raw, _resolved_home, p)
         return p
-    if os.environ.get("KIROCREW_HOME"):
+    if override_raw:
         logger.warning(
             "KIROCREW_HOME=%s is a system directory, ignoring",
-            os.environ.get("KIROCREW_HOME"),
+            override_raw,
         )
     d = _resolve_default_home()
     d.mkdir(parents=True, exist_ok=True, mode=_HOME_CREATE_MODE)  # as above

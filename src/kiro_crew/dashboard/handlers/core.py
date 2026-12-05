@@ -319,7 +319,7 @@ async def api_branding(request: web.Request) -> web.Response:
     # fixed system path), and no part of the request decides it.
     return web.json_response(
         {
-            "bot_name": cfg.dashboard.bot_name or "Kiro Crew",
+            "bot_name": cfg.dashboard.bot_name or "MyIQ",
             "instance_label": cfg.dashboard.instance_label,
             "avatar": "/logo.png",
             "direct_local": is_direct_local_request(request),

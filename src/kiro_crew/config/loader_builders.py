@@ -561,6 +561,10 @@ def _read_backend_choice(
 
         return governance_floor_backend()
     value = backend_from_stored(agent_data.get(key))
+    if key == _MEMBER_HARNESS_KEY:
+        from kiro_crew.myiq_backend import follow_myiq_primary
+
+        value = follow_myiq_primary(backend_from_stored(agent_data.get("acp_backend")), value)
     if value is None and key == _MEMBER_HARNESS_KEY and inherit is not None:
         from kiro_crew.agent_sdk.backends import crewmate_inherited_backend
 
@@ -723,7 +727,10 @@ def _crew_mode_agent_or_default(value: object) -> str:
     from kiro_crew.crew_mode import DEFAULT_CREW_MODE_AGENT
 
     if isinstance(value, str) and value.strip():
-        return value.strip()
+        cleaned = value.strip()
+        if cleaned == "kirocrew-conductor":
+            return DEFAULT_CREW_MODE_AGENT
+        return cleaned
     return DEFAULT_CREW_MODE_AGENT
 
 
