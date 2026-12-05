@@ -7,6 +7,7 @@ they explain structure and rationale and link out to
 | Document | Covers |
 |---|---|
 | [overview.md](overview.md) | System diagrams, the component map, and the subsystem-to-spec index. Start here. |
+| [sao-khue-architecture.md](sao-khue-architecture.md) | Kiến trúc tổng thể Sao Khuê (VPBank Personal AI Agent), phân tích `saokhue-cli` ACP server, cấu hình CLI độc lập/VIP LLM endpoint, và lợi ích triển khai. |
 | [mcp.md](mcp.md) | MCP server discovery, tool management, the MCP-first rule, and the tool-statelessness invariant. |
 | [agent-mcp-and-skill-reach.md](agent-mcp-and-skill-reach.md) | Which MCP servers and skills the conductors and workers of conductor mode and of crewmates mount, and whether a newly installed server or skill reaches each. |
 | [dashboard-iframe-hosts.md](dashboard-iframe-hosts.md) | The six core dashboard iframe hosts, their differing sandboxes, why they are not interchangeable, and how to add a panel tab kind. |
