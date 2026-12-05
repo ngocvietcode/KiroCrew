@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { safeGetItem, safeRemoveItem, safeSetItem } from '../utils/safeStorage'
+import { PRODUCT_NAME } from '../brand'
 
 /**
  * `directLocal` and `desktopLauncher` are the two halves of the gate on the
@@ -25,7 +26,7 @@ interface Branding {
 }
 
 const defaults: Branding = {
-  botName: 'Kiro Crew',
+  botName: PRODUCT_NAME,
   instanceLabel: '',
   avatar: '/logo.png',
   directLocal: false,

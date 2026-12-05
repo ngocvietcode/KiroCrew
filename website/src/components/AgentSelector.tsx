@@ -14,6 +14,7 @@ import { i18nT } from '../i18n/t'
 import { isAssistantMember } from '../lib/assistantMember'
 import type { MarkdownBlock } from '../lib/markdownAgents'
 import { useInsideDialog } from './overlayRoot'
+import { DEFAULT_AGENT_LABEL } from '../brand'
 export interface KiroCrewAgent {
   name: string
   kiro_agent: string
@@ -70,7 +71,7 @@ export interface KiroCrewAgent {
  *  not be). The built-in Assistant (see `isAssistantMember`) with no label of
  *  its own reads as its localized name rather than its config key. */
 export function crewDisplayName(a: Pick<KiroCrewAgent, 'name' | 'display_name'> & { kiro_agent?: unknown }): string {
-  return a.display_name?.trim() || (isAssistantMember(a) ? i18nT('components.assistantWelcome.default_name') : a.name)
+  const raw = a.display_name?.trim() || (isAssistantMember(a) ? i18nT('components.assistantWelcome.default_name') : a.name); return raw === 'kirocrew' ? DEFAULT_AGENT_LABEL : raw
 }
 
 /** The name an agent picker row shows: a crewmate reads under its label, like

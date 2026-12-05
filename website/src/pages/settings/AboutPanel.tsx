@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trans } from 'react-i18next'
-import { RefreshCw, Scale, CheckCircle2, AlertCircle, Bug, GitBranch, GitCommitHorizontal, ExternalLink, ArrowUp, Download, Copy } from 'lucide-react'
+import { RefreshCw, Scale, CheckCircle2, AlertCircle, Bug, GitBranch, GitCommitHorizontal, ArrowUp, Download, Copy } from 'lucide-react'
 import { Progress } from '@/components/ui/progress'
 import { Card, CardTitle, Btn } from '../../components/ui'
 import { useBranding } from '../../hooks/useBranding'
 import { useAppSelector } from '../../store'
-import { codeBrowserBranchUrl, codeBrowserCommitUrl } from '../../lib/codeBrowser'
 import SegmentedControl from '../../components/SegmentedControl'
 import ReportProblemCard from './ReportProblemCard'
 import { AGENT_REQUEST_POLL_MS, AgentUpdateRequestCard, copyCommand, useArmPollFailing } from './AboutPanelUpdateFlow'
@@ -20,6 +19,7 @@ import { AboutPanelUpdateChanges } from './AboutPanelUpdateChanges'
 import ReleasesPanel from './ReleasesPanel'
 import { api } from '../../api/client'
 import { useIsPolicyGoverned, useUpdateSwitchesShown } from '../../utils/updateSwitches'
+import { AboutSections } from './aboutSections'
 import { storeAnsweredUpdateInfo, updateInfoQuery } from '../../api/updateInfoQuery'
 import { fmtSpeed } from '../../api/helpers'
 import { failedWithNoData } from '../../api/queryState'
@@ -37,6 +37,8 @@ import { useInstallDispatch } from '../../hooks/useInstallDispatch'
 import { agentInstallDispatchQuery, agentInstallLatchQuery, armAgentInstall, releaseAgentInstall } from '../../hooks/useAgentInstallLatch'
 import { editionBuildVersion, foldStableStamp, sameBuildVersion } from '../../utils/displayVersion'
 import { bytesAreTheStableRelease as followedLanePublishesRunningBytes } from '../../utils/laneMembership'
+import { PRODUCT_NAME } from '../../brand'
+import { ProductWordmark } from '../../components/ProductWordmark'
 
 /** Transfer rate for the progress label, in the active locale (`fmtSpeed`). */
 function formatRate(bps: number): string {
@@ -530,7 +532,7 @@ export function AboutPanel() {
         <div className="flex flex-col gap-0.5 min-w-0">
           <span className="text-[13px] font-medium text-text flex items-center gap-1.5">
             <ArrowUp size={13} className="lucide-inline text-accent" />
-            {botName || 'Kiro Crew'} {updateState?.version || i18nT('pages.settings.aboutPanel.update_noun')}
+            {botName || PRODUCT_NAME} {updateState?.version || i18nT('pages.settings.aboutPanel.update_noun')}
           </span>
           <span className="text-[12px] text-muted">
             {channel ? `${channel} channel` : i18nT('pages.settings.aboutPanel.update_noun')}
@@ -727,6 +729,8 @@ export function AboutPanel() {
   const isPrerelease = stampedLane === undefined
     ? !!info?.packaged && versionLooksPrerelease(info?.version)
     : !!stampedLane && stampedLane !== 'stable' && !bytesAreTheStableRelease
+  void isPrerelease
+  void reportIssueUrl
   // Update is available when the NEWEST answer says so: this tab's own check
   // while it is the newest, else the redux status flag. Never when that answer
   // is diverged: an Update button there POSTs a bare `git pull` — a silent
@@ -813,18 +817,16 @@ export function AboutPanel() {
   // places: beside the license chip when the lanes agree, or on the gateway's
   // own version line when they do not (see `versionLanesDiffer`).
   const branchChip = buildBranch && (
-    <a href={codeBrowserBranchUrl(buildBranch)} target="_blank" rel="noopener noreferrer"
-       title={i18nT('pages.settings.aboutPanel.browse_this_branch_on_github')}
-       className="inline-flex items-center gap-1.5 text-[12px] font-mono text-accent border rounded-lg px-2.5 py-1 no-underline hover:underline" style={ACCENT_TINT}>
-      <GitBranch size={12} className="shrink-0" /> <span className="truncate max-w-[220px]">{buildBranch}</span> <ExternalLink size={10} className="opacity-60 shrink-0" />
-    </a>
+    <span
+       className="inline-flex items-center gap-1.5 text-[12px] font-mono text-accent border rounded-lg px-2.5 py-1" style={ACCENT_TINT}>
+      <GitBranch size={12} className="shrink-0" /> <span className="truncate max-w-[220px]">{buildBranch}</span>
+    </span>
   )
   const commitChip = buildCommit && (
-    <a href={codeBrowserCommitUrl(buildCommit)} target="_blank" rel="noopener noreferrer"
-       title={i18nT('pages.settings.aboutPanel.view_this_commit_on_github')}
-       className="inline-flex items-center gap-1.5 text-[12px] font-mono text-accent border rounded-lg px-2.5 py-1 no-underline hover:underline" style={ACCENT_TINT}>
-      <GitCommitHorizontal size={12} className="shrink-0" /> {buildCommit} <ExternalLink size={10} className="opacity-60 shrink-0" />
-    </a>
+    <span
+       className="inline-flex items-center gap-1.5 text-[12px] font-mono text-accent border rounded-lg px-2.5 py-1" style={ACCENT_TINT}>
+      <GitCommitHorizontal size={12} className="shrink-0" /> {buildCommit}
+    </span>
   )
 
   // Desktop channel controls: shown for an install with a lane its owner reads.
@@ -852,7 +854,11 @@ export function AboutPanel() {
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-[19px] font-extrabold tracking-tight text-text-strong">{botName || 'Kiro Crew'}</span>
+              {(!botName || botName === PRODUCT_NAME) ? (
+                <ProductWordmark className="text-[22px] font-black tracking-[-0.04em] leading-none pt-[0.18em] -mt-[0.1em]" />
+              ) : (
+                <span className="text-[19px] font-extrabold tracking-tight text-text-strong">{botName}</span>
+              )}
               <span className="text-[12px] font-mono font-semibold text-accent rounded-full px-2.5 py-0.5 border" style={ACCENT_TINT}
                     title={versionLanesDiffer ? i18nT('pages.settings.aboutPanel.app_lane_title') : undefined}
                     data-testid="about-version" data-setting-label={i18nT('pages.settings.aboutPanel.version_label')}>
@@ -962,6 +968,18 @@ export function AboutPanel() {
             <Scale size={12} className="shrink-0" /> {i18nT('pages.settings.aboutPanel.apache_2_0')}
           </span>
         </div>
+        {/* What a downstream edition says about itself (who ships it, what it is
+            built on). Nothing in the stock build: the registry is empty. */}
+        <AboutSections
+          context={{
+            appVersion: info?.version ?? '',
+            gatewayVersion,
+            isDesktop,
+            platform: info?.platform ?? '',
+            updatesManagedBy: info?.managedBy ?? '',
+            updatesDisabled: !!updatesDisabled,
+          }}
+        />
 
         {/* The read-only channel and the Check button sit with the version they
             describe. The Updates card below holds what changes it: the channel
@@ -1394,7 +1412,7 @@ export function AboutPanel() {
                 </div>
               )}
               <p className="text-sm text-muted">
-                {botName || 'Kiro Crew'} {i18nT('pages.settings.aboutPanel.checks_for_updates_automatically_you_can_also_ch')}
+                {botName || PRODUCT_NAME} {i18nT('pages.settings.aboutPanel.checks_for_updates_automatically_you_can_also_ch')}
               </p>
               {status && <div className="text-[13px]">{status}</div>}
               {/* The followed lane has never published these bytes (the running

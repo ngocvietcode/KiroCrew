@@ -8,6 +8,7 @@ import ErrorNotice from '../../components/ErrorNotice'
 import { SESSION_DOT_CLASS } from './McpToolsPanel'
 
 import { i18nT } from '../../i18n/t'
+import { DEFAULT_AGENT_LABEL } from '../../brand'
 export default function McpInfoButton({ agent, slot }: { agent?: string; slot?: string }) {
   const [open, setOpen] = useState(false)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -115,7 +116,7 @@ export default function McpInfoButton({ agent, slot }: { agent?: string; slot?: 
           <div className="mt-2 pt-2 border-t border-border text-[11px] text-muted leading-snug">
             {agent && agent !== 'kirocrew'
               ? i18nT('pages.chat.mcpInfoButton.agent_loads_only_its_own_mcp_servers', { name: agent })
-              : i18nT('pages.chat.mcpInfoButton.default_agent_loads_all_mcp_servers', { name: 'kirocrew' })}
+              : i18nT('pages.chat.mcpInfoButton.default_agent_loads_all_mcp_servers', { name: DEFAULT_AGENT_LABEL })}
           </div>
         </div>
       }</OverlayPortal>}

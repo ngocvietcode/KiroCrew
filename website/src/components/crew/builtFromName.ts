@@ -8,6 +8,7 @@
  * as a mate rather than by a provenance it no longer tracks.
  */
 import { i18nT } from '../../i18n/t'
+import { DEFAULT_AGENT_LABEL } from '../../brand'
 
 /** The built-in template a crewmate starts from unless another is picked. */
 export const DEFAULT_TEMPLATE = 'kirocrew'
@@ -18,7 +19,7 @@ const SOURCE_DEFINED = new Set(['kirocrew-mate-conductor', 'kirocrew-mate-worker
 /** A template's name as the user sees it: the default one is labelled as such. */
 export function templateDisplayName(name: string): string {
   if (!name || name === DEFAULT_TEMPLATE || SOURCE_DEFINED.has(name)) {
-    return i18nT('pages.membersPage.built_from_default', { agent: DEFAULT_TEMPLATE })
+    return i18nT('pages.membersPage.built_from_default', { agent: DEFAULT_AGENT_LABEL })
   }
   return name
 }

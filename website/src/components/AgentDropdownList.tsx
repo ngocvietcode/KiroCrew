@@ -12,6 +12,7 @@ import { isCrewmateChat, rowMemoryTag, type MemorySource } from '../lib/agentMem
 
 import { i18nT } from '../i18n/t'
 import { withMemorySource } from '../utils/agentLabel'
+import { DEFAULT_AGENT_LABEL } from '../brand'
 
 export type AgentItemKind = 'member' | 'template'
 
@@ -63,7 +64,8 @@ function AgentButton({ a, active, isDefault, memoryTag, showSource, activeRef, o
     if (idx === -1) return text
     return <>{text.slice(0, idx)}<mark className="bg-warn/30 text-text rounded-sm">{text.slice(idx, idx + filter.length)}</mark>{text.slice(idx + filter.length)}</>
   }
-  const label = agentRowLabel(a)
+  const rawLabel = agentRowLabel(a)
+  const label = rawLabel === 'kirocrew' ? DEFAULT_AGENT_LABEL : rawLabel
 
   return (
     <button
@@ -154,7 +156,7 @@ export function DefaultAgentRow({ agentName, isDefault, onSetDefault, memoryTag 
    *  label then says which one it names, matching the row the badge marks. */
   memoryTag?: MemorySource | null
 }) {
-  const shownName = withMemorySource(agentName, memoryTag)
+  const shownName = withMemorySource(agentName === 'kirocrew' ? DEFAULT_AGENT_LABEL : agentName, memoryTag)
   // Wraps rather than truncates. The label's whole job is to name WHICH agent the
   // write targets, and that identifier sits mid-string — an ellipsis eats exactly
   // the part that carries the meaning. The pop-up caps at 340px and agent names

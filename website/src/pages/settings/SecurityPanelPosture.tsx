@@ -132,7 +132,7 @@ function SandboxRow({ sandbox, loading, platform }: {
 }) {
   const row = (value: string | undefined, variant: 'ok' | 'err' | 'warn') => (
     <StatusRow icon={<Lock size={14} />} label={i18nT('pages.settings.securityPanel.process_sandbox')}
-      value={value} variant={variant} href={`${CODE_BASE}/src/kiro_crew/sandbox.py`} />
+      value={value} variant={variant} />
   )
   if (!sandbox) {
     return row(loading ? undefined : i18nT('pages.settings.postureDisclosure.unavailable'), 'warn')

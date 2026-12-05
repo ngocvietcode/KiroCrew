@@ -1,5 +1,6 @@
 import { i18nT } from '../i18n/t'
 import type { MemorySource } from '../lib/agentMemorySource'
+import { DEFAULT_AGENT_LABEL } from '../brand'
 
 /**
  * An agent label marked with the memory it runs on, for a session whose agent
@@ -56,6 +57,7 @@ export function agentOrDefaultLabel(
  */
 export function builtinAgentDisplayName(name: string): string {
   switch (name) {
+    case 'kirocrew': return DEFAULT_AGENT_LABEL
     case 'kirocrew-conductor': return i18nT('components.agentLabel.builtin_conductor')
     default: return name
   }

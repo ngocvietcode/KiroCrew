@@ -57,6 +57,7 @@ import {
 
 import { i18nT } from '../i18n/t'
 import type { ThemeLoaderIconName } from '../themeLoaderIcons'
+import { PRODUCT_NAME } from '../brand'
 
 export type ModePreference = 'dark' | 'light' | 'system' | 'schedule'
 export type ResolvedMode = 'dark' | 'light'
@@ -460,6 +461,7 @@ export const THEME_LABEL_KEY: Record<string, string> = {
 }
 
 export const THEMES: ThemeEntry[] = [
+  { value: 'myiq', label: `🌟 ${PRODUCT_NAME}` },
   { value: 'emerald', label: '🌿 Emerald' },
   { value: 'monokai', label: '🎨 Monokai' },
   { value: 'solarized', label: '☀️ Solarized' },
@@ -515,7 +517,7 @@ function builtinThemes(): ThemeEntry[] {
 }
 
 /** Default color theme applied on first run when no preference is persisted. */
-export const DEFAULT_COLOR_THEME: ColorTheme = 'kiro'
+export const DEFAULT_COLOR_THEME: ColorTheme = 'myiq'
 
 /**
  * Downstream-registered built-in themes.
