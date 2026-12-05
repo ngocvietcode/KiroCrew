@@ -1203,7 +1203,9 @@ byline does: the viewer's creator id is You, a human creator is that person, a
 creator nobody can name with no trigger is Unattributed, a triggered session is
 no one's, and a row with no attribution (a peer row) is hidden while the filter
 narrows. You matches every id in the mode route's `viewer_ids`, so the
-owner's sessions under another local id are theirs too. While any row is ticked, a chip under the search box
+owner's sessions under another local id are theirs too; the row's byline, the
+decision lines and the raised-by label read You by the same list
+(`viewerIdsFor`, `useViewerIds`). While any row is ticked, a chip under the search box
 names the selection ("Started by You or Bob") and its line says how many
 sessions it keeps and how many it leaves out, counted over the rows every other
 filter keeps ("3 matching · 3 hidden by this filter"); its × clears the
@@ -1735,7 +1737,7 @@ start refused, logged at ERROR at start) rather than running unlimited.
 |---|---|---|
 | `admission_enabled` | false | fair admission; off is the single-operator default |
 | `principal_concurrency` | 4 | root executions one person runs at once (1 to 256) |
-| `crew_concurrency` | 0 | root executions Crew-wide; 0 is the session start gate's automatic width (0 to 1024) |
+| `crew_concurrency` | 0 | root executions Crew-wide; 0 is no Crew-wide limit (`NO_CREW_LIMIT`, 1024), so each person's own limit binds first (0 to 1024) |
 | `containment_enabled` | true | per-person slices, applied only while admission is on |
 | `hard_limits` | false | refuse work when the slices cannot be enforced |
 | `tailnet_direct` | false | also listen on this machine's Tailscale addresses; only a literal `true` turns it on |
@@ -2002,7 +2004,7 @@ Rules:
    People Advanced row shows the restart badge. A timer armed on the event loop at the
    earliest lease's idle end (`arm_idle_timer`) ends it on time; the socket status
    tick's presence sweep also sweeps leases.
-5. The host enforces it. `chat_send._composer_locked_answer` runs before the
+5. The host enforces it. `send_gates._composer_locked_answer` runs before the
    send race: a dashboard user's send while someone else holds the lease answers
    409 `{"error", "code": "composer_locked", session_key, holder (public), lease}`
    and nothing is accepted. A steer into a running turn passes, and Stop is a
@@ -2089,7 +2091,7 @@ host's `current_revision`, even when lower, so a tab open across a host restart
 (the host counts from zero again) recovers on its first conflict and Send now goes
 at the host's revision.
 
-`chat_send` settles the race (`_settle_send_race`) after the empty-message guard
+`chat_send` settles the race (`send_gates._settle_send_race`) after the empty-message guard
 and before the responsive, steer, busy-queue, sub-agent-hold and new-turn branches,
 so a losing send reaches none of them. `SendRaceRegistry.claim` decides, in order:
 

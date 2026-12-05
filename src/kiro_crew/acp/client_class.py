@@ -392,6 +392,13 @@ class AcpClient:
         # of denied calls, which must never reach ``completed``.
         self._pi_gate_request_tool: dict[str, str] = {}
         self._pi_gate_denied_ids: set[str] = set()
+        # Google Antigravity's asked new-file prompts (prompt id -> path) and the
+        # step each one vouches for (step id -> prompt id); acp.antigravity_new_file_ask.
+        self._antigravity_new_file_prompts: dict[str, str] = {}
+        self._antigravity_new_file_steps: dict[str, str] = {}
+        # Google Antigravity only: allowed toolCallIds it reported ``failed`` while
+        # the call may still be running; each vouches for one later ``completed``.
+        self._pi_gate_flushed_ids: set[str] = set()
         self._session_key = session_key
         # Set by ``runtime_ownership.acquire_session_lease`` once the gateway
         # registers this client's session: the one tenant of its own process,
@@ -1056,6 +1063,12 @@ class AcpClient:
         "the adapter must run the command named by PI_ACP_PI_COMMAND and forward "
         "extension dialogs, and pi must honour an extension's block."
     )
+
+    #: What the same tripwire tells the person on a session armed with
+    #: ``_unasked_shell_tripwire`` instead of a gate extension. Only the advice every
+    #: such harness shares; a harness that knows how its own approvals get answered
+    #: or switched off names that on its own client.
+    _unasked_call_tripwire_remedy: str = "Start a new chat."
 
     #: True on a backend that forwards the provider's tool-call id verbatim, so two
     #: calls of one turn can share an id; the harness tool name that id names is then

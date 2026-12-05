@@ -188,6 +188,7 @@ export const SETTINGS_KEYWORDS: Record<string, string[]> = {
   'chat.open-sidebar-sessions-in-a-session-tab': ['open chats in tabs', 'session tabs', 'tabbed sessions'],
   'chat.optimize-before-sending': ['improve my prompt', 'rewrite prompt before sending', 'prompt optimizer', 'auto optimize prompt'],
   'chat.optimize-prompt-effort': ['prompt optimizer effort', 'optimize effort'],
+  'chat.optimize-prompt-instructions': ['prompt optimizer rules', 'rewrite instructions', 'optimizer system prompt'],
   'chat.optimize-prompt-model': ['prompt optimizer model', 'model that rewrites prompts'],
   'chat.paste-code-as-a-code-block': ['code block paste', 'fence pasted code', 'wrap pasted code in a code block', 'paste code as plain text', 'syntax highlight pasted code'],
   'chat.pin-forks-of-pinned-sessions': ['pinned forks', 'keep forks pinned', 'fork pin'],
@@ -212,7 +213,7 @@ export const SETTINGS_KEYWORDS: Record<string, string[]> = {
   'chat.session-summaries': ['chat summary', 'summarize session', 'summary panel', 'turn off summaries'],
   'chat.sessions-per-creator': ['session limit', 'max sessions per bot', 'too many sessions', 'open session cap'],
   'chat.show-agent-name-on-session-cards': ['hide agent name', 'agent name on cards', 'agent row', 'compact session cards', 'shorter session cards'],
-  'chat.show-all-bots-in-my-sessions': [
+  'chat.show-every-bot-s-sessions-in-sessions': [
     "show my bots' sessions in my sessions list", 'show bot sessions in the sidebar', 'bot sessions missing from sidebar',
     'bot sessions not showing', 'hide bot sessions', 'bot sessions in my sessions list',
   ],
