@@ -24,7 +24,7 @@ const glyphOf = (container: HTMLElement) => ({
 
 describe('MobileNavGlyph', () => {
   it('shows the hamburger fallback until the logo image actually loads', () => {
-    const { container } = render(<MobileNavGlyph avatar="/logo.png" />)
+    const { container } = render(<MobileNavGlyph avatar="/custom-logo.png" />)
     const { fallback, img } = glyphOf(container)
     // Pre-load: fallback visible, img mounted (so the fetch happens) but hidden.
     expect(fallback).not.toBeNull()
@@ -33,7 +33,7 @@ describe('MobileNavGlyph', () => {
   })
 
   it('swaps to the logo once the image fires load', () => {
-    const { container } = render(<MobileNavGlyph avatar="/logo.png" />)
+    const { container } = render(<MobileNavGlyph avatar="/custom-logo.png" />)
     fireEvent.load(container.querySelector('img')!)
     const { fallback, img } = glyphOf(container)
     expect(fallback).toBeNull()
@@ -41,7 +41,7 @@ describe('MobileNavGlyph', () => {
   })
 
   it('returns to the hamburger when the image errors — never an invisible toggle', () => {
-    const { container } = render(<MobileNavGlyph avatar="/logo.png" />)
+    const { container } = render(<MobileNavGlyph avatar="/custom-logo.png" />)
     const img = container.querySelector('img')!
     fireEvent.load(img)
     fireEvent.error(img)
@@ -50,7 +50,7 @@ describe('MobileNavGlyph', () => {
   })
 
   it('treats a branding swap as unproven: hamburger until the NEW src loads', () => {
-    const { container, rerender } = render(<MobileNavGlyph avatar="/logo.png" />)
+    const { container, rerender } = render(<MobileNavGlyph avatar="/custom-logo.png" />)
     fireEvent.load(container.querySelector('img')!)
     expect(glyphOf(container).fallback).toBeNull()
     // Theme/branding change swaps the asset; the old load must not vouch for it.
@@ -65,5 +65,17 @@ describe('MobileNavGlyph', () => {
     const { fallback, img } = glyphOf(container)
     expect(fallback).not.toBeNull()
     expect(img).toBeNull()
+  })
+  it('draws the stock /logo.png as the accent tile with the robot mark, with no image to load', () => {
+    // The stock logo follows the theme: an --accent tile, the mark painted in
+    // --accent-fg. It is inline, so no fallback waits on a load.
+    const { container, getByTestId } = render(<MobileNavGlyph avatar="/logo.png" />)
+    const tile = getByTestId('stock-logo-tile')
+    expect(tile.className).toContain('bg-accent')
+    expect(tile.className).toContain('text-accent-fg')
+    expect(tile.className).toContain('w-6 h-6')
+    expect(tile.className).toContain('group-hover:rotate-[-8deg]')
+    expect(glyphOf(container).fallback).toBeNull()
+    expect(glyphOf(container).img).toBeNull()
   })
 })

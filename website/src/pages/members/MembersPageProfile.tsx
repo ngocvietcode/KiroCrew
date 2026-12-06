@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next'
 // Brand mascot art for the Sessions tab's empty state: a plain <img> URL import,
 // never inline path data, which is what `use-lucide-icons` requires of a
 // mascot (GhostPoses.tsx explains the exemption).
-import workersLeadPose from '../../assets/vpbank-flower-pose.svg'
+import workersLeadPose from '../../assets/myiq-mascot-pose.svg'
 const workerPoseA = workersLeadPose
 const workerPoseB = workersLeadPose
 import { api, type MemberRosterRow } from '../../api/client'

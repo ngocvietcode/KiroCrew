@@ -119,7 +119,7 @@ function deltaE00(c1: string, c2: string): number {
 }
 
 describe('kiroGhost style', () => {
-  it('takes its eye shapes from the ghost mark asset and its body from the flower asset', () => {
+  it('takes its eye shapes from the ghost mark asset and its body from the robot head', () => {
     // Parsed independently here, so a regression in `markPaths` is caught rather
     // than compared against itself.
     const asset = readFileSync(MARK, 'utf8')
@@ -140,11 +140,11 @@ describe('kiroGhost style', () => {
     ).toThrow(/found 4/)
   })
 
-  it('draws the bare flower when every trait is off', () => {
+  it('draws the bare robot head when every trait is off', () => {
     const bare = compose(BARE)
     expect(bare).toContain(`<path d="${BODY}" fill="#ffffff"/>`)
     expect(bare).not.toContain(EYE_A)
-    // Nothing else is drawn: the flower and the tile rect. The face is never drawn.
+    // Nothing else is drawn: the robot head and the tile rect. The face is never drawn.
     expect(bare.match(/<path|<ellipse|<circle|<rect|<g /g)).toHaveLength(2)
   })
 

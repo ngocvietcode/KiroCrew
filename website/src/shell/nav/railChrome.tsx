@@ -10,6 +10,7 @@ import { useNavTip } from './navTip'
 import { PRODUCT_NAME } from '../../brand'
 import { ProductWordmark } from '../../components/ProductWordmark'
 import { PackLoaderImage } from '../../pages/chat/PackLoaderImage'
+import { StockLogoTile, isStockLogo } from '../stockLogo'
 
 /** Glyph inside the nav-rail header's expand/collapse button — the same
  *  load-proof contract as MobileNavGlyph, with the rail's own geometry. When
@@ -31,6 +32,10 @@ import { PackLoaderImage } from '../../pages/chat/PackLoaderImage'
  *  runtime expression. */
 export function RailHeaderGlyph({ avatar, boxClass, iconSize }: { avatar: string; boxClass: string; iconSize: number }) {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
+  // The stock logo is drawn inline in the theme's accent, so it needs no load.
+  if (isStockLogo(avatar)) {
+    return <StockLogoTile boxClass={`${boxClass} transition-all duration-300 group-hover:rotate-[-8deg]`} glyphSize={iconSize} />
+  }
   const showLogo = !!avatar && loadedSrc === avatar
   return (
     <>

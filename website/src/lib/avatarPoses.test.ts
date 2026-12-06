@@ -114,19 +114,20 @@ describe('icon working motion', () => {
     }
   })
 
-  it('moves the same flower: body and (empty) eye layers split the still pose, minus its tile', () => {
+  it('moves the same robot: body and eye layers split the still pose, minus its tile', () => {
     const paths = (svg: string) => svg.match(/<path\b[^>]*\/>/g) ?? []
     for (const pose of POSE_IDS) {
       const still = svgOf(poseDataUri(pose, '#25679d'))
       const body = svgOf(poseBodyDataUri(pose))
-      const eyes = svgOf(poseEyesDataUri(pose))
+      const eyes = svgOf(poseEyesDataUri(pose, '#25679d'))
       expect(body).not.toMatch(/<rect\b/)
       expect(eyes).not.toMatch(/<rect\b/)
-      // The body is the white flower alone; the flower has no eyes, so that layer is empty.
+      // The body is the white robot head alone; its two eyes are their own layer.
       expect(paths(body)).toHaveLength(1)
       expect(paths(body)[0]).toContain('fill="#fff"')
-      expect(paths(eyes)).toHaveLength(0)
-      for (const eye of paths(eyes)) expect(eye).not.toContain('fill=')
+      expect(paths(eyes)).toHaveLength(2)
+      // The eyes take the tile colour, so they read as cut-outs through the head.
+      for (const eye of paths(eyes)) expect(eye).toContain('fill="#25679d"')
       // Byte for byte the still frame's paths, on the same canvas: nothing redrawn.
       expect([...paths(body), ...paths(eyes)]).toEqual(paths(still))
       expect(eyes.match(/<svg\b[^>]*>/)![0]).toBe(still.match(/<svg\b[^>]*>/)![0])
@@ -138,11 +139,12 @@ describe('icon working motion', () => {
       const v = poseEyeVars(pose)
       const x = parseFloat(v['--crew-icon-eye-x'])
       const y = parseFloat(v['--crew-icon-eye-y'])
-      // Every shipped pose has its eyes in the upper half, away from the tile's centre.
+      // Every shipped pose has its eyes near the middle column, in the robot's
+      // face below the tile's centre (the antenna takes the top).
       expect(x).toBeGreaterThan(30)
       expect(x).toBeLessThan(80)
-      expect(y).toBeGreaterThan(30)
-      expect(y).toBeLessThan(45)
+      expect(y).toBeGreaterThan(50)
+      expect(y).toBeLessThan(70)
     }
     expect(poseEyeVars('constructor')).toEqual(poseEyeVars(DEFAULT_POSE))
   })

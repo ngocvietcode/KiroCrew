@@ -89,7 +89,7 @@
       white-space: nowrap;
     }
     #title .lockup-flower {
-      width: 0.92em; height: 0.77em; margin-right: 0.16em;
+      width: 0.9em; height: 0.9em; margin-right: 0.16em;
       align-self: center; transform: translateY(-0.02em);
     }
     #title.show { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
@@ -170,13 +170,12 @@
     <img id="art" alt="" hidden>
     <canvas id="artStill" aria-hidden="true" hidden></canvas>
     <div id="title" aria-label="Kiro Crew">
-      <svg class="lockup-flower" viewBox="0 0 272 228" aria-hidden="true">
-        <g fill="#FFD84D">
-          <path d="M 73 4.5 C 73 0 75.5 -0.8 78.5 1.8 L 132.5 62 L 132.5 150.5 L 82.5 92.5 C 75.5 84.5 73 76 73 66 Z"/>
-          <path d="M 199 4.5 C 199 0 196.5 -0.8 193.5 1.8 L 139.5 62 L 139.5 150.5 L 189.5 92.5 C 196.5 84.5 199 76 199 66 Z"/>
-          <path d="M 3.5 84 C -0.5 84 -1 88.5 1.8 92 L 112 219.5 C 118 225.5 125 228 132.5 228 L 132.5 163.5 L 79.5 101.5 C 67 87.5 52 84 32 84 Z"/>
-          <path d="M 268.5 84 C 272.5 84 273 88.5 270.2 92 L 160 219.5 C 154 225.5 147 228 139.5 228 L 139.5 163.5 L 192.5 101.5 C 205 87.5 220 84 240 84 Z"/>
-        </g>
+      <svg class="lockup-flower" viewBox="10 9 100 100" fill="currentColor" aria-hidden="true">
+        <rect x="12" y="62" width="9" height="20" rx="3"/>
+        <rect x="99" y="62" width="9" height="20" rx="3"/>
+        <path d="M60 42 V28" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="60" cy="22" r="8"/>
+        <path fill-rule="evenodd" d="M32 42 H88 L98 52 V92 L88 102 H32 L22 92 V52Z M56 72 a11 11 0 1 0 -22 0 a11 11 0 1 0 22 0Z M86 72 a11 11 0 1 0 -22 0 a11 11 0 1 0 22 0Z"/>
       </svg>
       <span>My</span><span style="color:#CFF7DE">IQ</span>
     </div>
@@ -242,15 +241,23 @@
 
     // Legacy silhouette anchor for packaging.test.js: M398.554 818.914C316.315 1001.03
     var GHOST_SVG =
-      '<div class="float"><div class="tilt"><div class="pop"><svg class="g-svg" viewBox="0 -22 272 272" fill="none" aria-hidden="true">' +
-        '<path d="M 73 4.5 C 73 0 75.5 -0.8 78.5 1.8 L 132.5 62 L 132.5 150.5 L 82.5 92.5 C 75.5 84.5 73 76 73 66 Z" fill="#ffffff" fill-opacity="0.92"/>' +
-        '<path d="M 199 4.5 C 199 0 196.5 -0.8 193.5 1.8 L 139.5 62 L 139.5 150.5 L 189.5 92.5 C 196.5 84.5 199 76 199 66 Z" fill="#ffffff" fill-opacity="0.92"/>' +
-        '<path d="M 3.5 84 C -0.5 84 -1 88.5 1.8 92 L 112 219.5 C 118 225.5 125 228 132.5 228 L 132.5 163.5 L 79.5 101.5 C 67 87.5 52 84 32 84 Z" fill="#ffffff" fill-opacity="0.78"/>' +
-        '<path d="M 268.5 84 C 272.5 84 273 88.5 270.2 92 L 160 219.5 C 154 225.5 147 228 139.5 228 L 139.5 163.5 L 192.5 101.5 C 205 87.5 220 84 240 84 Z" fill="#ffffff" fill-opacity="0.78"/>' +
-        '<g class="g-eyes">' +
-          '<path d="M 136 -18 C 141 6 150 15 174 20 C 150 25 141 34 136 58 C 131 34 122 25 98 20 C 122 15 131 6 136 -18 Z" fill="#FFD84D"/>' +
-        '</g>' +
+      '<div class="float"><div class="tilt"><div class="pop"><svg class="g-svg" viewBox="4 4 112 112" fill="none" aria-hidden="true">' +
+        '<mask id="__EYES__" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">' +
+          '<rect width="120" height="120" fill="#ffffff"/>' +
+          '<g class="g-eyes">' +
+            '<circle cx="45" cy="72" r="9" fill="#000000"/>' +
+            '<circle cx="75" cy="72" r="9" fill="#000000"/>' +
+          '</g>' +
+        '</mask>' +
+        '<rect x="12" y="62" width="8" height="20" rx="3" fill="#ffffff" fill-opacity="0.78"/>' +
+        '<rect x="100" y="62" width="8" height="20" rx="3" fill="#ffffff" fill-opacity="0.78"/>' +
+        '<path d="M60 42 V28" stroke="#ffffff" stroke-opacity="0.78" stroke-width="6" stroke-linecap="round"/>' +
+        '<circle cx="60" cy="23" r="6" fill="#ffffff" fill-opacity="0.92"/>' +
+        '<path d="M32 42 H88 L98 52 V92 L88 102 H32 L22 92 V52Z" fill="#ffffff" fill-opacity="0.92" mask="url(#__EYES__)"/>' +
       '</svg></div></div></div>';
+    // Each ghost's eyes are holes cut by its OWN mask, so one ghost blinking
+    // (scaling its mask's eye group) never blinks another.
+    var ghostSeq = 0;
 
     // edge drives base rotation so heads face INTO the frame:
     //   top → 180°, left → 90°, right → -90°, bottom → 0°, free → gentle tilt.
@@ -317,7 +324,7 @@
       el.style.filter = cfg.depth >= .9
         ? "drop-shadow(0 7px 14px rgba(20,8,50,0.32))"
         : "drop-shadow(0 5px 10px rgba(20,8,50,0.26)) blur(" + (1 - cfg.depth) * 2.6 + "px)";
-      el.innerHTML = GHOST_SVG;
+      el.innerHTML = GHOST_SVG.split("__EYES__").join("ghost-eyes-" + (ghostSeq++));
       host.appendChild(el);
       var g = {
         el: el, cfg: cfg,

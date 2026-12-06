@@ -39,7 +39,6 @@
  */
 import type { Style, StyleCreateProps } from '@dicebear/core'
 import markSvg from '../assets/kiro-ghost-mark.svg?raw'
-import flowerSvg from '../assets/vpbank-flower-mark.svg?raw'
 
 const WHITE = '#ffffff'
 /** Ink pieces sit ON the white body; anything floating on the tile is white instead. */
@@ -67,24 +66,41 @@ export function markPaths(svg: string): [string, string, string] {
 /** Eyes of the original ghost mark; the face variants below are still authored against them. */
 export const [GHOST_BODY, EYE_A, EYE_B] = markPaths(markSvg)
 
-/** The VPBank Prosperity Flower (272x228 asset) as one path, scaled to FLOWER_W wide
- *  and centred in the 1200 tile. Every number in the asset's path data is an
- *  absolute x/y pair, so the scale is a pairwise rewrite. */
-const FLOWER_W = 700
-export function flowerBody(svg: string): string {
-  const s = FLOWER_W / 272
-  const ox = (1200 - FLOWER_W) / 2
-  const oy = 600 - (228 * s) / 2
-  const num = (v: number): string => String(+v.toFixed(1))
-  return [...svg.matchAll(/\sd="([^"]+)"/g)]
-    .map((m) =>
-      m[1].replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${num(+x * s + ox)} ${num(+y * s + oy)}`),
-    )
-    .join('')
+/** The MyIQ robot head (the `myiq-robot-mark.svg` silhouette, authored on a 120
+ *  grid) as one path, scaled to ROBOT_W wide and centred in the 1200 tile. The
+ *  ears, antenna and head are drawn clockwise and the eyes counter-clockwise, so
+ *  under the default nonzero fill rule the eyes are holes the tile shows through. */
+const ROBOT_W = 700
+export function robotBody(): string {
+  const s = ROBOT_W / 96
+  const ox = 600 - 60 * s
+  const oy = 600 - 58 * s
+  const n = (v: number): string => String(+v.toFixed(1))
+  const X = (v: number): string => n(v * s + ox)
+  const Y = (v: number): string => n(v * s + oy)
+  const R = (v: number): string => n(v * s)
+  const box = (x: number, y: number, w: number, h: number, r: number): string =>
+    `M${X(x + r)} ${Y(y)}H${X(x + w - r)}A${R(r)} ${R(r)} 0 0 1 ${X(x + w)} ${Y(y + r)}` +
+    `V${Y(y + h - r)}A${R(r)} ${R(r)} 0 0 1 ${X(x + w - r)} ${Y(y + h)}` +
+    `H${X(x + r)}A${R(r)} ${R(r)} 0 0 1 ${X(x)} ${Y(y + h - r)}` +
+    `V${Y(y + r)}A${R(r)} ${R(r)} 0 0 1 ${X(x + r)} ${Y(y)}Z`
+  const disc = (cx: number, cy: number, r: number, sweep: 0 | 1): string =>
+    `M${X(cx - r)} ${Y(cy)}A${R(r)} ${R(r)} 0 1 ${sweep} ${X(cx + r)} ${Y(cy)}` +
+    `A${R(r)} ${R(r)} 0 1 ${sweep} ${X(cx - r)} ${Y(cy)}Z`
+  return [
+    box(12, 62, 9, 20, 3),
+    box(99, 62, 9, 20, 3),
+    box(56, 24, 8, 20, 4),
+    disc(60, 22, 8, 1),
+    `M${X(32)} ${Y(42)}H${X(88)}L${X(98)} ${Y(52)}V${Y(92)}L${X(88)} ${Y(102)}` +
+      `H${X(32)}L${X(22)} ${Y(92)}V${Y(52)}Z`,
+    disc(45, 72, 11, 0),
+    disc(75, 72, 11, 0),
+  ].join('')
 }
 
-/** The avatar body: the flower, which has no face — see `compose`. */
-export const BODY = flowerBody(flowerSvg)
+/** The avatar body: the robot head, whose only face is its eye holes — see `compose`. */
+export const BODY = robotBody()
 
 /** Brand purple, used for every tile when `hueTile` is off. */
 export const BRAND_PURPLE = '#9046ff'
@@ -793,7 +809,7 @@ export function compose(
   const animate = react ? null : (working ?? null)
   const inner = [
     `<path d="${BODY}" fill="${WHITE}"/>`,
-    // The flower has no face: blush, eyes, brows and mouth are still rolled (so a
+    // The robot's face is its eye holes: blush, eyes, brows and mouth are still rolled (so a
     // seed keeps its tile, headwear and prop) but not drawn.
     ACCESSORIES[t.accessory] ?? '',
     PROPS[t.prop] ?? '',

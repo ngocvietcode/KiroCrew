@@ -482,7 +482,7 @@ export default function CrewAvatar({
                 <span className="crew-icon-eyes" data-testid="crew-icon-eyes">
                   <span className="crew-icon-look">
                     <span className="crew-icon-blink" style={poseEyeVars(icon.pose)}>
-                      <img src={poseEyesDataUri(icon.pose)} alt="" width={size} height={size} />
+                      <img src={poseEyesDataUri(icon.pose, iconTile)} alt="" width={size} height={size} />
                     </span>
                   </span>
                 </span>

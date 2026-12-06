@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { i18nT } from '../../../i18n/t'
 import { SHARE_REPO_URL } from './shareSupport'
-import pose2 from '../../../assets/vpbank-flower-pose.svg'
+import pose2 from '../../../assets/myiq-mascot-pose.svg'
 import logoUrl from '../../../assets/myiq-logo.svg'
 const pose5 = pose2
 

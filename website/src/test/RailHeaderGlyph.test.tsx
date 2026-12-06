@@ -28,7 +28,7 @@ const COLLAPSED = 'w-10 h-10'
 
 describe('RailHeaderGlyph', () => {
   it('shows the PanelLeft fallback in the box until the logo image actually loads', () => {
-    const { container } = render(<RailHeaderGlyph avatar="/logo.png" boxClass={COLLAPSED} iconSize={24} />)
+    const { container } = render(<RailHeaderGlyph avatar="/custom-logo.png" boxClass={COLLAPSED} iconSize={24} />)
     const { fallback, img } = glyphOf(container)
     // Pre-load: fallback visible, img mounted (so the fetch happens) but hidden.
     expect(fallback).not.toBeNull()
@@ -38,7 +38,7 @@ describe('RailHeaderGlyph', () => {
   })
 
   it('swaps to the logo once the image fires load', () => {
-    const { container } = render(<RailHeaderGlyph avatar="/logo.png" boxClass={COLLAPSED} iconSize={24} />)
+    const { container } = render(<RailHeaderGlyph avatar="/custom-logo.png" boxClass={COLLAPSED} iconSize={24} />)
     fireEvent.load(container.querySelector('img')!)
     const { fallback, img } = glyphOf(container)
     expect(fallback).toBeNull()
@@ -46,7 +46,7 @@ describe('RailHeaderGlyph', () => {
   })
 
   it('returns to the fallback when the image errors — never an invisible control', () => {
-    const { container } = render(<RailHeaderGlyph avatar="/logo.png" boxClass={COLLAPSED} iconSize={24} />)
+    const { container } = render(<RailHeaderGlyph avatar="/custom-logo.png" boxClass={COLLAPSED} iconSize={24} />)
     const img = container.querySelector('img')!
     fireEvent.load(img)
     fireEvent.error(img)
@@ -55,7 +55,7 @@ describe('RailHeaderGlyph', () => {
   })
 
   it('treats a branding swap as unproven: fallback until the NEW src loads', () => {
-    const { container, rerender } = render(<RailHeaderGlyph avatar="/logo.png" boxClass={COLLAPSED} iconSize={24} />)
+    const { container, rerender } = render(<RailHeaderGlyph avatar="/custom-logo.png" boxClass={COLLAPSED} iconSize={24} />)
     fireEvent.load(container.querySelector('img')!)
     expect(glyphOf(container).fallback).toBeNull()
     // Theme/branding change swaps the asset; the old load must not vouch for it.
@@ -66,7 +66,7 @@ describe('RailHeaderGlyph', () => {
   })
 
   it('applies the theme-overridable box class to fallback and logo alike, keeping the hover tilt', () => {
-    const { container } = render(<RailHeaderGlyph avatar="/logo.png" boxClass="w-12 h-12" iconSize={24} />)
+    const { container } = render(<RailHeaderGlyph avatar="/custom-logo.png" boxClass="w-12 h-12" iconSize={24} />)
     const { fallback, img } = glyphOf(container)
     for (const el of [fallback!, img!]) {
       expect(el.className).toContain('w-12 h-12')
@@ -80,5 +80,17 @@ describe('RailHeaderGlyph', () => {
     const { fallback, img } = glyphOf(container)
     expect(fallback).not.toBeNull()
     expect(img).toBeNull()
+  })
+  it('draws the stock /logo.png as the accent tile with the robot mark, with no image to load', () => {
+    // The stock logo follows the theme: an --accent tile, the mark painted in
+    // --accent-fg. It is inline, so no fallback waits on a load.
+    const { container, getByTestId } = render(<RailHeaderGlyph avatar="/logo.png" boxClass={COLLAPSED} iconSize={24} />)
+    const tile = getByTestId('stock-logo-tile')
+    expect(tile.className).toContain('bg-accent')
+    expect(tile.className).toContain('text-accent-fg')
+    expect(tile.className).toContain('w-10 h-10')
+    expect(tile.className).toContain('group-hover:rotate-[-8deg]')
+    expect(glyphOf(container).fallback).toBeNull()
+    expect(glyphOf(container).img).toBeNull()
   })
 })
