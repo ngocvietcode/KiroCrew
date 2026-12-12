@@ -9,7 +9,6 @@ import { isWinElectron, isLinuxFramelessElectron, shellServesLinuxAppMenu } from
 import { setNativeBadgeCount } from '../platform/electronBridge'
 import { SELECTION_INERT_ATTR } from '../../pages/chat/useSelectionInertOverlays'
 import { PackLoaderImage } from '../../pages/chat/PackLoaderImage'
-import { StockLogoTile, isStockLogo } from '../stockLogo'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import ErrorNotice from '../../components/ErrorNotice'
 import { useNotificationSheet, NotificationSheet } from '../notifications/notificationSheet'
@@ -93,10 +92,6 @@ const TOPBAR_PILL_RADIUS = 12
  *  through the swap. */
 export function MobileNavGlyph({ avatar }: { avatar: string }) {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
-  // The stock logo is drawn inline in the theme's accent, so it needs no load.
-  if (isStockLogo(avatar)) {
-    return <StockLogoTile boxClass="w-6 h-6 transition-transform duration-300 group-hover:rotate-[-8deg]" glyphSize={16} />
-  }
   const showLogo = !!avatar && loadedSrc === avatar
   return (
     <>

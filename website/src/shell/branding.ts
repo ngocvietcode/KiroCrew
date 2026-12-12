@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { useBranding } from '../hooks/useBranding'
 import { getThemeBranding } from '../themeBranding'
 import { instanceFavicon } from '../lib/instanceFavicon'
-import { stockFavicon } from '../lib/stockFavicon'
 
 /**
  * The shell's product identity: the label, the rail logo and the favicon, resolved
@@ -30,20 +29,12 @@ export function useShellBranding({ colorTheme, themeVersion, brandName, brandLog
     const link = document.querySelector<HTMLLinkElement>('link[rel~="icon"]')
     if (!link) return
     const themed = branding?.favicon ?? brandFavicon
-    if (themed) {
-      link.href = themed
+    if (themed || !instanceLabel) {
+      link.href = themed ?? '/logo.png'
       return
     }
-    // Drawn from the theme accent, so the tab icon follows a theme switch: a
-    // labelled instance's initial, else the stock robot mark.
     const css = getComputedStyle(document.documentElement)
-    const accent = css.getPropertyValue('--accent').trim()
-    const ink = css.getPropertyValue('--accent-fg').trim()
-    if (instanceLabel) {
-      link.href = instanceFavicon(instanceLabel, accent, ink)
-      return
-    }
-    link.href = accent ? stockFavicon(accent, ink) : '/logo.png'
+    link.href = instanceFavicon(instanceLabel, css.getPropertyValue('--accent').trim(), css.getPropertyValue('--accent-fg').trim())
   }, [branding, brandFavicon, instanceLabel, themeVersion])
   // Fire a theme's activation side-effect (e.g. a boot chime) on each off→on
   // switch to that theme. Generic via the branding registry; the effect itself

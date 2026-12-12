@@ -21,9 +21,8 @@
  * the eye layer adds its own blink and glance on top, as the ghost's eyes do.
  * Reduced-motion users get the still frame unchanged.
  *
- * The art is a set of SVGs (`assets/avatarPoses/pose-N.svg`), each the white
- * MyIQ robot head, tilted to its own angle, with two black eyes over a
- * background rect.
+ * The art is a set of hand-drawn SVGs (`assets/avatarPoses/pose-N.svg`), each a
+ * white ghost silhouette with two black eye cut-outs over a background rect.
  * They are imported as RAW TEXT and recoloured here rather than being inlined as
  * markup, the same art-as-asset pattern `kiroGhostAvatar.ts` uses for the brand
  * mark — which keeps the bespoke art an ASSET (the condition on the
@@ -31,8 +30,7 @@
  * module with no `<svg>` literal to lint.
  *
  * ONLY the background is parameterised. The silhouette stays white and the eyes
- * take the background colour, so they read as cut-outs — the whole colour model
- * is one value. The
+ * stay black, exactly as drawn — the whole colour model is one value. The
  * authored background colour in each source file is discarded; the chosen `bg`
  * is painted in its place.
  *
@@ -232,9 +230,8 @@ const ICON_WORKING: WorkingIntensity = 'full'
 
 /**
  * Compose a pose + background into the still data URI the roster and the
- * builder both render. The silhouette is left exactly as drawn; the background
- * rect and the eyes take the chosen colour, so the eyes read as cut-outs that
- * show the tile through the head.
+ * builder both render. The silhouette and eyes are left exactly as drawn; only
+ * the background rect's fill is swapped for the chosen colour.
  *
  * A pose whose source somehow lacks the expected rect still renders — the body
  * and eyes draw over whatever the file declares — rather than throwing on a
@@ -242,8 +239,7 @@ const ICON_WORKING: WorkingIntensity = 'full'
  */
 export function poseDataUri(pose: string | undefined, bg: string | undefined): string {
   const svg = POSE_SVG[resolvePose(pose)]
-  const tile = resolvePoseBg(bg)
-  const painted = paintEyes(svg.replace(RECT_FILL_RE, `$1${tile}$2`), tile)
+  const painted = svg.replace(RECT_FILL_RE, `$1${resolvePoseBg(bg)}$2`)
   return `data:image/svg+xml;utf8,${encodeURIComponent(painted)}`
 }
 
@@ -255,11 +251,6 @@ const RECT_RE = /<rect\b[^>]*\/>/
  * (`fill="#fff"`) and then two eye paths with no `fill`, which SVG paints black.
  */
 const EYE_PATH_RE = /<path\b(?![^>]*\bfill=)[^>]*\/>/g
-
-/** Fill a pose's unfilled eye paths with `tile`, so they show the avatar's
- *  own background colour instead of SVG's default black. */
-const paintEyes = (svg: string, tile: string): string =>
-  svg.replace(EYE_PATH_RE, (eye) => eye.replace(/^<path\b/, `<path fill="${tile}"`))
 
 /**
  * The pose with its background tile and its eyes removed: the white silhouette
@@ -274,14 +265,13 @@ export function poseBodyDataUri(pose: string | undefined): string {
 
 /**
  * The pose's two eyes alone, in the same 300-unit canvas as the body, so the
- * two layers stack pixel for pixel, filled with the avatar's tile colour `bg`
- * like the still frame's. A working icon blinks and glances with this
+ * two layers stack pixel for pixel. A working icon blinks and glances with this
  * layer the way the ghost's eyes do (`kg-blink`, `kg-look`), while the body
  * layer carries both through sway, bob and squash.
  */
-export function poseEyesDataUri(pose: string | undefined, bg?: string): string {
+export function poseEyesDataUri(pose: string | undefined): string {
   const svg = POSE_SVG[resolvePose(pose)]
-  const eyes = (svg.match(EYE_PATH_RE) ?? []).map((eye) => paintEyes(eye, resolvePoseBg(bg)))
+  const eyes = svg.match(EYE_PATH_RE) ?? []
   const open = svg.match(/<svg\b[^>]*>/)?.[0] ?? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">'
   return `data:image/svg+xml;utf8,${encodeURIComponent(`${open}${eyes.join('')}</svg>`)}`
 }
@@ -289,20 +279,20 @@ export function poseEyesDataUri(pose: string | undefined, bg?: string): string {
 /**
  * Center of each pose's two eyes, in its 300-unit canvas: the origin a blink
  * squashes toward, so the lids close on the eyes and not on the tile's middle.
- * The robot's eye midpoint, turned by each pose's own tilt about the tile centre.
+ * Measured with `getBBox()` over the two eye paths of each shipped file.
  */
 const EYE_CENTERS: Record<string, readonly [number, number]> = {
-  'pose-1': [150.0, 183.6],
-  'pose-2': [154.7, 183.3],
-  'pose-3': [145.3, 183.3],
-  'pose-4': [158.1, 182.6],
-  'pose-5': [141.9, 182.6],
-  'pose-6': [152.3, 183.5],
-  'pose-7': [147.7, 183.5],
-  'pose-8': [155.8, 183.1],
-  'pose-9': [144.2, 183.1],
-  'pose-10': [160.4, 182.0],
-  'pose-11': [139.6, 182.0],
+  'pose-1': [181.9, 115.4],
+  'pose-2': [158.8, 108],
+  'pose-3': [231.8, 125.7],
+  'pose-4': [114.8, 117.4],
+  'pose-5': [172.5, 101.4],
+  'pose-6': [108.1, 95.5],
+  'pose-7': [206.4, 102.5],
+  'pose-8': [157.8, 105.1],
+  'pose-9': [181, 124.7],
+  'pose-10': [102.7, 102.3],
+  'pose-11': [198, 100.6],
 }
 
 /** The pose canvas edge, in its own units. */

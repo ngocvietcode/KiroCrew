@@ -80,18 +80,22 @@ describe('crew-member-mark.svg line weight', () => {
     expect(svg).toMatch(/viewBox="0 0 24 24"/)
   })
 
-  it('strokes the robot at Lucide width 2 on the root, with no per-path override', () => {
-    // The weight lives on the ROOT and is inherited by every path, so the glyph
-    // lands on the same 1.33px optical stroke as the size={16} Lucide neighbours.
-    expect(/<svg[^>]*stroke-width="2"/.test(svg)).toBe(true)
-    expect(svg).not.toMatch(/<(path|circle)[^>]*stroke-width=/)
+  it('strokes the flower at width 1.5 on the root, so its thin petals stay open', () => {
+    // Lucide's width 2 would fill the ~3.6-unit petals solid. The weight lives on
+    // the ROOT and is inherited by every flower path: one weight, no per-path override.
+    expect(/<svg[^>]*stroke-width="1\.5"/.test(svg)).toBe(true)
+    const flower = [...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1].trim())
+    expect(flower).toHaveLength(4)
+    for (const d of flower) expect(d).toMatch(/Z$/)
+    expect(svg).not.toMatch(/<path d="[^"]*"[^>]*stroke-width=/)
   })
 
-  it('draws every part hollow, as an outline', () => {
-    // Nothing is filled: under the mask the strokes paint as currentColor, so
-    // the mark follows the rail's active/idle colour and every theme.
+  it('draws the star solid and the flower hollow', () => {
+    // The star is the only filled path. Under the mask both paint as currentColor,
+    // so the mark still follows the rail's active/idle colour and every theme.
     expect(svg).toMatch(/<svg[^>]*fill="none"/)
-    expect(svg).not.toMatch(/<(path|circle)[^>]*fill=/)
+    expect(svg.match(/fill="#000"/g) ?? []).toHaveLength(1)
+    expect(svg).toMatch(/<path fill="#000" stroke="none"/)
   })
 
   it('rounds its joins and caps, like every Lucide glyph', () => {

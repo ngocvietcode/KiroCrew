@@ -1,5 +1,5 @@
 /**
- * The MyIQ robot mascot, standing in for the 8 mascot poses of the chat
+ * VPBank Prosperity Flower, standing in for the 8 mascot poses of the chat
  * loading carousel (the carousel keeps its 8 slots so its cross-fade is unchanged).
  *
  * The source art lives in `assets/ghost-poses/pose-N.svg` and is rendered through
@@ -15,10 +15,10 @@
  * surface. A CSS filter follows the image's rendered alpha, so no per-theme asset
  * variant is needed.
  */
-import mascotUrl from '../assets/myiq-mascot-pose.svg'
+import flowerUrl from '../assets/vpbank-flower-pose.svg'
 
 /** Pose art URLs, in design-system order. */
-export const GHOST_POSE_URLS: string[] = Array.from({ length: 8 }, () => mascotUrl)
+export const GHOST_POSE_URLS: string[] = Array.from({ length: 8 }, () => flowerUrl)
 
 /** One pose, sized by the carousel. Decorative: no alt text, aria-hidden. */
 export function GhostPose({ src }: { src: string }) {
