@@ -462,6 +462,11 @@ def _init_database(self: VectorMemoryStore) -> None:
         self._memory_version = 2
         self._db.execute("PRAGMA busy_timeout=5000")
         self._wal_kept_on_close = sqlite_wal.keep_wal_on_close(self._db)
+        # This open requests no journal mode. A file in WAL goes through enable_wal, which
+        # moves it out of WAL on a network filesystem and keeps WAL anywhere else; after
+        # keep_wal_on_close, so a failed move closes without deleting the -wal.
+        if str(self._db.execute("PRAGMA journal_mode").fetchone()[0]).lower() == "wal":
+            sqlite_wal.enable_wal(self._db, timeout_secs=5.0)
         # A store provisioned before the search path index gets it once, here. Every
         # statement is correct without it, so a busy store keeps the next open's try.
         if not self._db.execute(
@@ -472,6 +477,22 @@ def _init_database(self: VectorMemoryStore) -> None:
             except sqlite3.OperationalError as exc:
                 logger.warning(
                     "member memory: could not add the search path index to %s; will retry: %s",
+                    self._db_path,
+                    exc,
+                )
+        # A store provisioned before records kept an incarnation token gets the table
+        # here, before any write: every accepted write records a token in it.
+        if not self._db.execute(
+            "SELECT 1 FROM sqlite_schema WHERE name='memory_record_incarnation'"
+        ).fetchone():
+            from kiro_crew.memory_record_metadata import INCARNATION_TABLE_SQL
+
+            try:
+                with self._db:
+                    self._db.execute(INCARNATION_TABLE_SQL)
+            except sqlite3.OperationalError as exc:
+                logger.warning(
+                    "member memory: could not add the incarnation table to %s; will retry: %s",
                     self._db_path,
                     exc,
                 )

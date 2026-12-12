@@ -661,6 +661,8 @@ describe('every api method issues one well-formed /api request', () => {
     // A decide takes the typed target it is bound to, not a bare id.
     decideApproval: [{ origin: 'native', id: 'sw-1', slot: 'sw-2', mid: 'sw-3' }, 'approve'],
     memoryRecordHistory: ['member-reviewer', { kind: 'fact', id: 'user.contact' }, 25, 0],
+    // A Start takes what to copy as an object: hand picks or a selection.
+    memoryCopyJobStart: ['member-source', 'member-target', 'press-0001', '', { items: [{ kind: 'fact', id: 'user.contact' }] }],
     // `invokeFileMenuItem(item, ctx)`: the URL is `item.endpoint`.
     invokeFileMenuItem: [
       { id: 'send', app: 'doc-store', endpoint: '/api/apps/doc-store/send' },
@@ -687,6 +689,8 @@ describe('every api method issues one well-formed /api request', () => {
     chatHistoryAround: ['sw-1', 0, 20, CALLER_SIGNAL, 'sw-2'],
     // `chatHistoryCounts(slot, params, signal)`: the query string is built from `params`.
     chatHistoryCounts: ['sw-1', { q: 'sw-2', since: 1, until: 2 }, CALLER_SIGNAL],
+    // `chatHistoryPrompts(slot, limit, signal)`: `limit` is a count.
+    chatHistoryPrompts: ['sw-1', 20, CALLER_SIGNAL],
     spawnStatus: ['sw-1', { signal: CALLER_SIGNAL }],
     fileSearch: ['sw-1', 'sw-2', CALLER_SIGNAL],
     pathComplete: ['sw-1', 'sw-2', 'sw-3', CALLER_SIGNAL],

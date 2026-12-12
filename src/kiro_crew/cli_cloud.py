@@ -190,13 +190,44 @@ def _cloud_launch(args: argparse.Namespace) -> int:
     )
 
 
+# A failed call's own error that doctor's check can name the cause of: a security token the
+# Region rejects, or a program (the profile's credential helper) the CLI could not start.
+_DOCTOR_NAMES_CAUSE = (
+    "InvalidClientTokenId",
+    "UnrecognizedClientException",
+    "[Errno 2]",
+    "[WinError 2]",
+)
+
+
+def _aws_failure_line(exc: AWSError, args: argparse.Namespace) -> str:
+    """What a verb prints for a failed AWS call: the plain cause `cloud doctor` gives, if any.
+
+    Else the call's own error ("tag:GetResources failed: <stderr>"). Doctor's check runs only
+    after an error it can name the cause of, so a throttle, a permission error or a timeout
+    prints at once.
+    """
+    note = iam.plain_credential_failure(exc.returncode, exc.stderr)[1]
+    if not note and any(text in exc.stderr for text in _DOCTOR_NAMES_CAUSE):
+        try:
+            reach = iam.reachability_check(*_resolve(args))
+        except KeyboardInterrupt:
+            return str(exc)  # stopped during the check: the call's own error stands
+        helper = reach["credential_helper_missing"]
+        if reach["cause"]:
+            note = reach["note"]
+        elif helper:
+            note = iam.credential_helper_hint(helper)
+    return note or str(exc)
+
+
 def _cloud_list(args: argparse.Namespace) -> int:
     profile, region = _resolve(args)
     _note_unchosen_region(args, region, "list")
     try:
         rows = ec2.list_instances(profile, region)
     except AWSError as exc:
-        ui.fail(str(exc))
+        ui.fail(_aws_failure_line(exc, args))
         return 1
     if not rows:
         ui.info("No KiroCrew cloud instances found.")
@@ -355,8 +386,16 @@ def _cloud_login(args: argparse.Namespace) -> int:
         ui.detail(f"Verification code: {prompt.code}")
     # Keep the login daemon polling on the box so approval completes, then wait.
     login_mod.resume_login_daemon(instance_id, profile, region, target=target)
-    with ui.Spinner(f"Waiting for sign-in approval (up to {login_mod.signin_wait_limit()})…"):
-        signed = login_mod.wait_until_logged_in(instance_id, profile, region, target=target)
+    with ui.Spinner(
+        f"Waiting for sign-in approval (up to {login_mod.signin_wait_limit()})…"
+    ) as spinner:
+        signed = login_mod.wait_until_logged_in(
+            instance_id,
+            profile,
+            region,
+            target=target,
+            on_wait=lambda left: spinner.status(login_mod.signin_wait_status(left)),
+        )
     if signed:
         ui.ok(
             "Signed in. New chats will work now — restart the gateway if a chat "
@@ -402,7 +441,7 @@ def _cloud_stop(args: argparse.Namespace) -> int:
     try:
         ec2.stop(tag, profile, region)
     except AWSError as exc:
-        ui.fail(str(exc))
+        ui.fail(_aws_failure_line(exc, args))
         return 1
     ui.ok(f"Stopped '{tag}'. Compute billing paused (EBS storage still bills).")
     ui.detail("Resume with: kirocrew cloud start")
@@ -415,7 +454,7 @@ def _cloud_start(args: argparse.Namespace) -> int:
     try:
         ec2.start(tag, profile, region)
     except AWSError as exc:
-        ui.fail(str(exc))
+        ui.fail(_aws_failure_line(exc, args))
         return 1
     ui.ok(f"Starting '{tag}'. It'll be reachable again shortly.")
     ui.detail("Reopen the dashboard with: kirocrew cloud connect")
@@ -694,6 +733,7 @@ def _cloud_doctor(args: argparse.Namespace) -> int:
     # what `kirocrew cloud` commands actually run under a GUI-launched
     # gateway's minimal PATH.
     cli_refusal = None
+    cli_not_found = False
     if shutil.which(resolve_aws_bin()):
         ui.ok("aws CLI found")
     elif (cli_refusal := ssm.aws_cli_refusal()) is not None:
@@ -703,12 +743,20 @@ def _cloud_doctor(args: argparse.Namespace) -> int:
         ui.detail(ssm.REFUSAL_NEXT_STEP.get(cli_refusal.code, ssm.REFUSAL_NEXT_STEP[""]))
     else:
         failed = True
-        ui.fail("aws CLI not found — install it (https://aws.amazon.com/cli/)")
+        cli_not_found = True
+        ui.fail(f"aws CLI not found — install it ({aws.AWS_CLI_INSTALL_URL})")
     if ssm.session_manager_plugin_installed():
-        ui.ok("session-manager-plugin found")
+        if (left_off := ssm.session_manager_plugin_left_off()) is not None:
+            # Accepted, yet the children that run it by name do not find it. A warning:
+            # launch still goes ahead, as it does for an unreachable service below.
+            ui.warn(ssm.session_manager_plugin_left_off_message(left_off))
+        else:
+            ui.ok("session-manager-plugin found")
     elif (refusal := ssm.session_manager_plugin_refusal()) is not None:
         failed = True
         ui.fail(f"session-manager-plugin found at {refusal.path} but refused: {refusal.reason}")
+        for path, reason in ssm.refused_components_to_name(refusal):
+            ui.detail(f"Refused: {path}: {reason}")
         if refusal.remedy_command:
             # Making the tree root-owned turns whatever binary is in it into an
             # accepted credential receiver, so the user confirms it is AWS's first.
@@ -752,20 +800,23 @@ def _cloud_doctor(args: argparse.Namespace) -> int:
         ui.fail("AWS not reachable")
         # With the CLI refused, the profile was never checked: the note's
         # credential or helper advice would send the user to the wrong fix.
-        ui.detail(
-            "The aws CLI above was refused, so the profile was not checked."
-            if cli_refusal is not None
-            else reach.get("note", "")
-        )
+        if cli_refusal is not None:
+            ui.detail("The aws CLI above was refused, so the profile was not checked.")
+        elif not (cli_not_found and reach.get("cause") == "cli_missing"):
+            # A CLI the check above did not find was already named, with its install link.
+            ui.detail(reach.get("note", ""))
     return 1 if failed else 0
 
 
 def _ensure_session_manager_plugin() -> bool:
     """Install the local Session Manager plugin when a cloud command needs SSM tunnels."""
     if ssm.session_manager_plugin_installed():
+        if (left_off := ssm.session_manager_plugin_left_off()) is not None:
+            ui.warn(ssm.session_manager_plugin_left_off_message(left_off))
         return True
     if ssm.reinstall_cannot_clear_refusal():
-        # Refused inside AWS's install tree: a reinstall rewrites the same file.
+        # Refused inside AWS's install tree in a way a reinstall does not clear,
+        # or may not: the message names the step that does.
         ui.fail(ssm.session_manager_plugin_unavailable_message())
         return False
     ui.warn("session-manager-plugin is required for SSM dashboard tunnels.")
@@ -871,7 +922,7 @@ def handle_cloud(args: argparse.Namespace) -> int:
         # Safety net for AWS failures outside an action's own try/except
         # (e.g. the ec2.describe() lookups in status/connect/login) — expired
         # SSO or throttling must render the clean one-liner, not a traceback.
-        ui.fail(str(exc))
+        ui.fail(_aws_failure_line(exc, args))
         return 1
     except KeyboardInterrupt:
         print()

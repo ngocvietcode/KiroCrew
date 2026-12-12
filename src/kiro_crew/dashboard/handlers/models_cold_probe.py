@@ -8,18 +8,19 @@ again, so the picker shows only Auto until the user sends a first message.
 
 On such a cold read the handler calls :func:`start_cold_model_probe`. It opens one
 throwaway background session on the shared runtime in a background task, without
-holding up the request, and destroys it at once. That session's ``session/new``
+holding up the request, and destroys it once the list is in. That session's ``session/new``
 records the harness's models through the same capture a chat session uses
 (``AcpRuntime.create_session`` -> ``store_session_config`` and the advertised
-cache feed). Then a ``models_changed`` frame tells every dashboard to read the
-list again. Nothing persistent is registered, so a later harness switch finds no
-leftover background entry of this one.
+cache feed); a KAS select the engine sends after that answer is waited for first
+(:data:`COLD_PROBE_SELECT_WAIT_SECS`). Then a ``models_changed`` frame tells every
+dashboard to read the list again. Nothing persistent is registered, so a later
+harness switch finds no leftover background entry of this one.
 
-The probe's own session can answer before a freshly started KAS engine has its
-model select, so it may record nothing, and its frame then re-reads a list that is
-still cold. :func:`watch_kas_catalog` covers that and every later case: it sends the
-same frame whenever any KAS session records a catalog that changes what the bundle
-route serves, so the picker fills on the first session that does advertise one.
+The probe's own session can still answer before a freshly started KAS engine has
+its model select, so it may record nothing, and its frame then re-reads a list that
+is still cold. :func:`watch_kas_catalog` covers that and every later case: it sends
+the same frame whenever any KAS session records a catalog that changes what the
+bundle route serves, so the picker fills on the first session that does advertise one.
 """
 
 from __future__ import annotations
@@ -44,6 +45,10 @@ _STARTED_ATTR = "_cold_model_probe_started"
 #: nothing stays cold after a probe; the re-read its frame causes then answers
 #: cold again without starting another session until this has passed.
 COLD_PROBE_COOLDOWN_SECS = 300.0
+
+#: How long the probe's session waits for a KAS ``model`` select sent after its
+#: start: the bundled engine's own model-list fetch bound (30 s on 0.66.117).
+COLD_PROBE_SELECT_WAIT_SECS = 30.0
 
 #: The clock the cooldown reads, bound here so a test can set it.
 _now = time.monotonic
@@ -126,7 +131,13 @@ async def _probe(state: Any) -> None:
     except Exception:  # noqa: BLE001 - the next cold read after the cooldown tries again
         logger.debug("cold model probe: no background session", exc_info=True)
         return
-    # session/new has already recorded the list; the handle has no other use.
+    # session/new has recorded the list, or the engine sends it later (KAS behind
+    # a slow model-list call): wait for it here, then the handle has no other use.
+    # A no-op on every backend but KAS's bundle route, and once the select is in.
+    try:
+        await handle.settle_kas_model_select(wait_secs=COLD_PROBE_SELECT_WAIT_SECS)
+    except Exception:  # noqa: BLE001 - the session is destroyed and the frame sent either way
+        logger.debug("cold model probe: the model select wait failed", exc_info=True)
     try:
         await handle.destroy()
     except Exception:  # noqa: BLE001 - the list is recorded either way

@@ -26,7 +26,10 @@ from kiro_crew.config import sections as _sections
 from kiro_crew.config import windows_exec_adoption
 from kiro_crew.config.fields import _coerce_bool, _safe_str
 from kiro_crew.config.integration_sections import (
+    APP_AUTO_UPDATE_OVERRIDES,
+    APP_UPDATE_MODES,
     AppSettingsConfig,
+    AppUpdatesConfig,
     AwsConfig,
     TemplateSettingsConfig,
 )
@@ -95,6 +98,7 @@ from kiro_crew.config.resolution import (
 )
 from kiro_crew.config.section_builders import (
     _build_computer_use_config,
+    _build_cron_config,
     _build_cron_history_config,
     _build_discord_config,
     _build_feishu_config,
@@ -247,9 +251,15 @@ def workspace_dir_for(workspace: str | None = None) -> Path:
     ws = workspace or ""
     configured_default = ""
     try:
-        cfg = KiroCrewConfig.load()
-        mapping = cfg.workspaces
-        configured_default = cfg.default_workspace
+        from kiro_crew.config import load_memo
+
+        # The table and the default name are read from the memo while the config files
+        # are unchanged; the caller only reads the table and never keeps it.
+        mapping, configured_default = load_memo.memoized(
+            "config.workspace_table",
+            KiroCrewConfig.load,
+            lambda c: (c.workspaces, c.default_workspace),
+        )
         ws = workspace or configured_default
     except Exception:
         logger.warning(
@@ -830,9 +840,13 @@ def _parse_app_settings(raw: Any) -> dict[str, AppSettingsConfig]:
             continue
         reader = _sections.SectionReader(AppSettingsConfig, entry)
         model = reader.get("model")
+        auto_update = reader.get("auto_update")
         apps[name] = AppSettingsConfig(
             model=model if isinstance(model, str) else "",
             mute_sessions=reader.get("mute_sessions") is True,
+            # An unknown spelling follows the global setting: it can neither pin
+            # an app nor opt it into an update the owner did not choose.
+            auto_update=auto_update if auto_update in APP_AUTO_UPDATE_OVERRIDES else "",
         )
     return apps
 
@@ -857,6 +871,17 @@ def _parse_template_settings(raw: Any) -> dict[str, TemplateSettingsConfig]:
         model = _sections.SectionReader(TemplateSettingsConfig, entry).get("model")
         templates[name] = TemplateSettingsConfig(model=model if isinstance(model, str) else "")
     return templates
+
+
+def _parse_app_updates(raw: dict[str, Any]) -> AppUpdatesConfig:
+    """The ``app_updates`` section. An unreadable ``mode`` reads as ``off``.
+
+    ``off`` is the safe direction for the same reason ``auto_update`` falls back
+    to off: an update not applied is a note, one applied against the owner's
+    wish replaces code they did not ask to replace.
+    """
+    mode = _sections.SectionReader(AppUpdatesConfig, raw).get("mode")
+    return AppUpdatesConfig(mode=mode if mode in APP_UPDATE_MODES else "off")
 
 
 def build_config(
@@ -939,6 +964,7 @@ def build_config(
     agent_data = _coerced_section(data, "agent", _degraded)
     session_data = _coerced_section(data, "session", _degraded)
     taskrunner_data = _coerced_section(data, "taskrunner", _degraded)
+    cron_data = _coerced_section(data, "cron", _degraded)
     cron_history_data = _coerced_section(data, "cron_history", _degraded)
     memory_data = _coerced_section(data, "memory", _degraded)
     hooks_data = _coerced_section(data, "hooks", _degraded)
@@ -1244,6 +1270,7 @@ def build_config(
 
     apps = _parse_app_settings(data.get("apps", {}))
     templates = _parse_template_settings(data.get("templates", {}))
+    app_updates = _parse_app_updates(_coerced_section(data, "app_updates", _degraded))
 
     # The top-level keys read against KiroCrewConfig's own fields, and the slack
     # keys that land on top-level fields under the same names. Against the base
@@ -1293,6 +1320,7 @@ def build_config(
         agent=_build_agent_config(agent_data),
         session=_build_session_config(session_data),
         taskrunner=_build_taskrunner_config(taskrunner_data),
+        cron=_build_cron_config(cron_data),
         cron_history=_build_cron_history_config(cron_history_data),
         messaging=_build_messaging_config(messaging_data),
         # watchdog is advertised in config-baseline.json, served by
@@ -1359,7 +1387,15 @@ def build_config(
             if "auto_update" not in data
             else _coerce_bool(data.get("auto_update"), False)
         ),
+        # The same reading for the same reason: this key decides whether an
+        # unattended restart onto a new version runs.
+        overnight_update=(
+            top.default("overnight_update")
+            if "overnight_update" not in data
+            else _coerce_bool(data.get("overnight_update"), False)
+        ),
         connections_ui=top.read("connections_ui", _safe_bool),
+        app_updates=app_updates,
         _degraded_sections=frozenset(_degraded | _OBSERVED_DEGRADED_SECTIONS),
         timezone=top.get("timezone"),
         snapshot_dir=top.get("snapshot_dir"),

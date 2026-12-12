@@ -18198,7 +18198,6 @@
         "browse_this_branch_on_github": "Xem nhánh này trên GitHub",
         "check_for_updates": "Kiểm tra cập nhật",
         "checking_for_updates": "Đang kiểm tra cập nhật...",
-        "checks_for_updates_automatically_you_can_also_ch": "tự động kiểm tra cập nhật. Bạn cũng có thể kiểm tra ngay.",
         "checks_for_updates_with_timing": "{{name}} tự động kiểm tra cập nhật. {{timing}} Bạn cũng có thể kiểm tra ngay.",
         "last_checked_ago_next_check_in": "Kiểm tra lần cuối {{ago}}, lần kiểm tra tự động tiếp theo {{next}}.",
         "close": "Đóng",

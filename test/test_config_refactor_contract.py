@@ -290,6 +290,7 @@ class TestMonitoringRuntimeCeiling:
             "max_runtime_secs",
             "prefer_structured_arming",
             "budget_notice_pct",
+            "require_system_cli",
         ]
         ceiling = fields[0]
         assert ceiling.type == "int"
@@ -307,11 +308,13 @@ class TestMonitoringRuntimeCeiling:
             "max_runtime_secs",
             "prefer_structured_arming",
             "budget_notice_pct",
+            "require_system_cli",
         ]
         assert section == {
             "max_runtime_secs": 604800,
             "prefer_structured_arming": False,
             "budget_notice_pct": 0,
+            "require_system_cli": False,
         }
 
     def test_unset_value_is_silent(self, caplog: pytest.LogCaptureFixture) -> None:
@@ -494,9 +497,10 @@ class TestLoaderSeamsReachTheOwners:
 
     def test_moved_builders_are_the_loader_names(self) -> None:
         moved = sorted(n for n in vars(section_builders) if n.startswith("_build_"))
-        # 32: ``_build_code_channel_defaults`` (Slack Code), ``_build_shared_access``
-        # (slack.shared_access) and ``_build_heartbeat_config`` joined the moved builders.
-        assert len(moved) == 32
+        # 33: ``_build_code_channel_defaults`` (Slack Code), ``_build_shared_access``
+        # (slack.shared_access), ``_build_heartbeat_config`` and ``_build_cron_config``
+        # (the ``cron`` section) joined the moved builders.
+        assert len(moved) == 33
         assert [n for n in moved if getattr(loader, n) is not getattr(section_builders, n)] == []
         loader_owned = sorted(
             n

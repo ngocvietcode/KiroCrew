@@ -19,6 +19,7 @@ import yaml
 from ai_review_workflows_helpers import _bash
 
 from kiro_crew.subprocess_utf8 import UTF8_TEXT
+from kiro_crew.testing.wait import FALLBACK_TIMEOUT_SECS
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _WORKFLOW = _REPO_ROOT / ".github/workflows/ci.yml"
@@ -155,6 +156,7 @@ def _git(repo: Path, *args: str) -> None:
         check=True,
         capture_output=True,
         **UTF8_TEXT,
+        timeout=FALLBACK_TIMEOUT_SECS,
     )
 
 
@@ -267,8 +269,8 @@ def test_every_step_that_loads_the_plugin_is_given_the_changed_files(jobs) -> No
 
 
 def test_no_invocation_that_measures_coverage_loads_the_plugin(jobs) -> None:
-    # The retry pass drops the coverage options, so a shard that feeds the
-    # coverage gate would lose the retried tests' lines from it.
+    # A shard that feeds the coverage gate does not load the plugin: wiring one
+    # to it is a workflow change this pin holds back until it is made on purpose.
     loading = _loading_steps(jobs)
     assert loading
     for name, step in loading:

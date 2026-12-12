@@ -47,6 +47,7 @@ COMMAND_GROUPS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
             ("mcp", "Reload one MCP server's running processes without a restart"),
             ("logs", "Show gateway logs"),
             ("token", "Print a dashboard access URL with auth token"),
+            ("grants", "Answer an app's grant request and manage its grants, from a terminal"),
             ("open", "Open the desktop app on a session (kirocrew:// deep link)"),
             ("logout", "Revoke all active dashboard sessions"),
             ("ledger-sweep", "List finished session/work ledgers; --purge deletes them"),
@@ -101,7 +102,7 @@ COMMAND_GROUPS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         "Security and privacy",
         (
             ("secrets", "Encrypted secret vault: import .env credentials, authorize origins"),
-            ("security", "Security audit and deny list"),
+            ("security", "Security audit, deny list and evidence report"),
             ("policy", "Inspect the governance security policy + profiles"),
             ("telemetry", "Inspect or turn off usage data (local metrics and the beacon)"),
         ),

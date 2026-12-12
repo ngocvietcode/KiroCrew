@@ -80,10 +80,10 @@ describe('RemoteControlCard', () => {
     // sign-in it rechecks on its own, and only some waits need a restart.
     const line = await screen.findByRole('status')
     expect(line).toHaveTextContent(
-      'Remote Control is on but not connected. If Remote Control was turned on or set up since Kiro Crew last started, restart Kiro Crew. If the Tunnel tile on Overview shows an error, that error says why.',
+      'Remote Control is on but not connected. If you set it up since Kiro Crew last started, restart Kiro Crew.',
     )
     expect(line).toHaveTextContent(
-      "If Remote Control uses this Crew's Kiro sign-in and that isn't a current company SSO sign-in, sign in with your company SSO from Settings → Kiro account.",
+      "If Remote Control uses this Crew’s Kiro sign-in, it needs a current company SSO sign-in. Sign in with your company SSO from Settings → Kiro account.",
     )
     expect(screen.queryByText(/Restart Kiro Crew to connect/)).toBeNull()
     expect(screen.queryByText(/Remote Control is on\./)).toBeNull()
@@ -151,10 +151,21 @@ describe('RemoteControlCard', () => {
     get.mockResolvedValue(state({ requested: true, running: false, connecting: true }))
     renderWithProviders(<RemoteControlCard />)
     expect(await screen.findByRole('status')).toHaveTextContent(
-      "Remote Control is on and connecting. It connects on its own, so you don't need to restart.",
+      'Remote Control is on and connecting. No restart is needed.',
     )
     expect(screen.queryByText(/Restart Kiro Crew to connect/)).toBeNull()
     expect(screen.queryByText(/on but not connected/)).toBeNull()
+  })
+
+  it('gives a Crew that cannot host yet one plain line with Turn off, not "on" and three ifs', async () => {
+    get.mockResolvedValue(state({ requested: true, running: false, cannot_host_yet: true }))
+    renderWithProviders(<RemoteControlCard />)
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Remote Control is waiting for a company SSO sign-in that allows remote access (Settings → Kiro account). Until then, nothing can reach this Crew.',
+    )
+    expect(screen.queryByText(/Remote Control is on/)).toBeNull()
+    expect(screen.queryByText(/restart Kiro Crew\. If/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Turn off' })).toBeInTheDocument()
   })
 
   it('shows a later read failure even while an earlier read is cached', async () => {

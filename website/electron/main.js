@@ -115,6 +115,7 @@ const {
 } = require("./shell-bundle-watch");
 const { createWindowLifecycle } = require("./window-lifecycle");
 const { createIpcRegistrar } = require("./ipc-registrar");
+const { registerSignInAgain } = require("./sign-in-again");
 const { createDownloadExpectations } = require("./download-expectations");
 const { installEarlyBootGuard } = require("./early-boot-guard");
 
@@ -161,7 +162,9 @@ const store = new Store({
     lastNudgedVersion: "",
     themeAccent: "",
     updateChannel: "",
-    autoDownloadUpdates: true,
+    // No autoDownloadUpdates default: the app's auto-download follows the
+    // gateway's overnight_update switch (runtime/update/overnight.js), and an
+    // old stored false is never read.
     runLocalGateway: true,
     // "background" or "quit". See close-action.js.
     closeAction: "background",
@@ -614,6 +617,7 @@ const gateway = createGatewaySupervisor({
   // every spawn, exit, stop or switch to a remote gateway.
   onOwnedGatewayChange: () => windows?.refreshTrayMenu(),
   currentThemeSplash: () => themeSplashUrl(app.getPath("userData")),
+  readInternalSecret,
 });
 
 // Shared single-use registry of downloads the renderer explicitly asked for.
@@ -852,7 +856,6 @@ app.whenReady().then(async () => {
       probeLockHolder: () => gateway.probePrimaryLockHolder(),
       stopCommand: `kirocrew stop --port ${PORT}`,
     }),
-    Notification: electron.Notification,
     showApplying: (version) => installSplash.show(version),
   });
   if (startupApply.outcome === "relaunching") return;
@@ -862,6 +865,13 @@ app.whenReady().then(async () => {
   // Security and every non-update bridge are installed before the first
   // dashboard or untrusted browser WebContents can be created.
   ipcRegistrar.registerShell();
+  // Behind the registrar's own local-dashboard gate; see sign-in-again.js.
+  registerSignInAgain({
+    ipcMain: electron.ipcMain,
+    assertLocalDashboard: ipcRegistrar.assertLocalDashboard,
+    backendUrl: BACKEND_URL,
+    mintLocalToken: (url) => gateway.mintLocalToken(url),
+  });
   windows.syncTray();
   const mainWindow = windows.createMainWindow();
   // Only now: destroying the hidden install window while it is the last one
@@ -1055,7 +1065,12 @@ app.on("before-quit", () => {
   } catch {
     // Best effort during quit.
   }
-  quitHold.track(gateway.stopOnQuit({ userStop: !quittingForUpdate && !osSessionEnding && !isRelaunching() }));
+  // A relaunch tells the gateway too, so the chats its stop cuts resume at the
+  // next start even when the app comes back on the same build.
+  quitHold.track(gateway.stopOnQuit({
+    userStop: !quittingForUpdate && !osSessionEnding && !isRelaunching(),
+    restart: isRelaunching(),
+  }));
 });
 
 // Release only the shell summon accelerator. Mochi owns and removes its own

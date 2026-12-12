@@ -76,9 +76,7 @@ def test_emit_no_slug_is_noop(monkeypatch):
     assert eventlog_hooks.emit(None, "Name", "member/message", {}) is False
 
 
-# ---------------------------------------------------------------------------
 # member_name_for_slug: turning a slot's slug back into the member's exact NAME
-# ---------------------------------------------------------------------------
 class _Cfg:
     """Minimal stand-in for the config object these helpers read."""
 
@@ -184,7 +182,7 @@ def test_member_name_for_slug_survives_a_config_without_agents(monkeypatch):
 class TestV2MemberSlotKeys:
     """A member who opts into a memory store still gets durable events.
 
-    ``dm_slot_key`` appends ``.memory-<store>`` for such a member, and a reader
+    ``member_slot_key`` appends ``.memory-<store>`` for such a member, and a reader
     that treats the whole tail as the slug hands ``validate_slug`` a string with
     a ``.`` in it. That is refused, the hook answers None, and every message,
     slot and patrol event for that member is dropped -- silently, because each

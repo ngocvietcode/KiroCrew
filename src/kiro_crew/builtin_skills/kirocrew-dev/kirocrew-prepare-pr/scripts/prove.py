@@ -8,7 +8,9 @@ test the fix, however green it looks.
 This is not mutation testing.  No mutant is invented: the mutation is the exact
 inverse of the diff under review, so a red run is evidence about *this* change
 rather than about an arbitrary perturbation.  The cost is one extra pytest run
-over one or two files.
+over one or two files, and a second one when a test fails: a test is named only
+when it fails both times, so a test that is merely flaky on the host cannot take
+a place on the Proof line.
 
 Two properties make the verdict trustworthy:
 
@@ -92,6 +94,8 @@ def _sibling(filename: str, name: str) -> Any:
 _tool_argv = _sibling("_tool_argv.py", "_prepare_pr_prove_tool_argv")
 # How --base is read, the same in every prepare-pr script.
 _base_ref = _sibling("_base_ref.py", "_prepare_pr_prove_base_ref")
+# A timed run that a launcher's child cannot hold past its timeout on Windows.
+_bounded_run = _sibling("_bounded_run.py", "_prepare_pr_prove_bounded_run")
 
 # Emitted into the temp dir and put on PYTHONPATH so pytest reports its own
 # counts.  Reading pytest's report objects is both safer and more precise than
@@ -681,7 +685,7 @@ def run_pytest(
         "PROVE_WATCHED": str(watch_list) if watched else "",
     }
     try:
-        r = subprocess.run(
+        r = _bounded_run.run(
             cmd,
             cwd=str(worktree),
             capture_output=True,
@@ -1116,6 +1120,23 @@ def prove(repo: Path, base: str, per_hunk: bool, commit: str = "HEAD") -> dict:
 
             failures, errors, total = read_outcome(report)
             failed = read_failed_ids(report)
+            flaky: list[str] = []
+            if failed:
+                # A test that passed the baseline and fails once with the bug back may only
+                # be flaky on this host. It is named only when it fails again on the same
+                # tree. shortcut: one confirming run, so a test flaky enough to fail twice
+                # in a row is still named, and a test that catches an intermittent bug
+                # must catch it in both runs; add runs if either shows up on a Proof line.
+                confirm_report = tmp / f"mutated-{idx}-again.json"
+                if run_pytest(worktree, tests, confirm_report) is None:
+                    raise ProveTimeout(f"confirming run exceeded {PYTEST_TIMEOUT_SECS}s")
+                # A test that errors here never reached its assertion, so its revert is
+                # judged inconclusive rather than uncaught.
+                errors += read_outcome(confirm_report)[1]
+                failed_again = set(read_failed_ids(confirm_report))
+                flaky = [t for t in failed if t not in failed_again]
+                failed = [t for t in failed if t in failed_again]
+                failures = len(failed)
             needs_no_proof = read_by_a_test.isdisjoint(reverted_paths) and all(
                 needs_no_python_test(p) for p in reverted_paths
             )
@@ -1135,6 +1156,7 @@ def prove(repo: Path, base: str, per_hunk: bool, commit: str = "HEAD") -> dict:
                     "errors": errors,
                     "tests_run": total,
                     "failed": failed,
+                    "flaky": flaky,
                 }
             )
 
@@ -1231,6 +1253,8 @@ def main() -> int:
     for row in result.get("results", []):
         if row["outcome"] != "caught":
             print(f"  {row['outcome']}: {row['hunk']}")
+        for test_id in row.get("flaky", []):
+            print(f"  not named, failed only one of two runs with the bug back: {test_id}")
     line = proof_line(result, commit)
     write_record(repo, result, line, commit, tree)
     if line:

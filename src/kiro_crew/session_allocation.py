@@ -27,6 +27,7 @@ import itertools
 import logging
 import sys as _sys
 import time
+import weakref
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass, field
@@ -848,6 +849,7 @@ class SessionAllocationService:
     _get_session_agent = _sa_companions._get_session_agent
     _parent_runtime_kwargs = _sa_companions._parent_runtime_kwargs
     is_session_sharing_eligible = _sa_companions.is_session_sharing_eligible
+    session_sharing_refusal = _sa_companions.session_sharing_refusal
     _parent_aws_profile = _sa_companions._parent_aws_profile
     aws_profile_split_possible = _sa_companions.aws_profile_split_possible
     project_aws_profile = _sa_companions.project_aws_profile
@@ -1070,13 +1072,13 @@ class SessionAllocationService:
             owner._ensure_cleanup_task()
         try:
             provider = (
-                # The step's own agent, so a fresh conversation (a pool worker's
-                # reuse) keeps it instead of falling back to the host's.
+                # Both pass the step's own agent, so the provider reads the agent its session was
+                # created with, not the shared runtime founder's, and a fresh conversation keeps it.
                 self._deps.session_provider_type()(
                     handle, runtime, session_key=key, agent=agent or "", **identity
                 )
                 if host_chosen
-                else self._deps.session_provider_type()(handle, runtime)
+                else self._deps.session_provider_type()(handle, runtime, agent=agent or "")
             )
             # A live reload re-sends exactly the policy this SID stated.
             setattr(provider, "kas_memory_mode", handle.kas_memory_mode)
@@ -1106,6 +1108,8 @@ class SessionAllocationService:
                     session.capability_member = prepared.member
                     self._install_work_dir_claim_probe(key, provider)
                     session.registering_task = asyncio.current_task()
+                    if (registering := session.registering_task) is not None:
+                        session.registered_by = weakref.ref(registering)
                     self._sessions[key] = session
                     self.advance_ownership_generation(key)
                     won_race_session = session
@@ -1744,6 +1748,7 @@ _ALLOCATION_OWNERS: tuple[str, ...] = (
     "kiro_crew.session_allocation_parts.pool_claim",
     "kiro_crew.session_allocation_parts.scratch_cwd",
     "kiro_crew.session_allocation_parts.joined_start",
+    "kiro_crew.session_allocation_parts.scratch_ownership",
     "kiro_crew.session_allocation_parts.get_or_create",
 )
 #: Project names this module bound before the owners existed that only the owners read.

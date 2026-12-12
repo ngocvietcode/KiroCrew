@@ -40,7 +40,6 @@ const PINNED: Record<string, Counts> = {
   'src/app-sdk/hostSessions.ts': { launch: 1, person: 0, reason: '`send` posts text no person typed into a listed session' },
   'src/app-sdk/useChatSession.ts': { launch: 1, person: 0, reason: 'the seed of the session the hook creates, which no person typed' },
   'src/apps/auto-improvement/lib/agentSession.ts': { launch: 1, person: 0, reason: 'the seed one click on a finding, PR or ruler sends' },
-  'src/apps/issue-radar/lib/agentSession.ts': { launch: 1, person: 0, reason: 'the seed Investigate and Review send' },
   'src/apps/mochi/panel/panelBridge.ts': { launch: 0, person: 1, reason: 'the panel’s composer: the person types and presses Send' },
   'src/chat-core/transport/sendTurn.ts': { launch: 1, person: 2, reason: 'the default dashboard wire: a send with `launchOrigin` takes the branch that forwards it, and the other two serve sends that carry none' },
   'src/components/crew/MateWorkerQuestions.tsx': { launch: 0, person: 1, reason: 'the person’s answer to a worker’s question' },
@@ -75,7 +74,6 @@ const STAGED: Record<string, StagedRow> = {
   'src/components/chat/GrillCard.tsx': { stage: 0, autoSendUrl: 0, composeSend: 1, why: 'seen', reason: 'a discussion card: the person reads and edits its fields, then presses Start or No thanks' },
   'src/components/commandBar/useCommandBarOverlayActivation.ts': { stage: 1, autoSendUrl: 1, composeSend: 0, why: 'seen', reason: 'a command with an argument: the person reads the resolved text under Will send and presses Enter' },
   'src/components/milestones/useMilestones.ts': { stage: 1, autoSendUrl: 1, composeSend: 0, why: 'no picture', reason: 'a direct-send starter: a shipped catalog prompt that names no path' },
-  'src/pages/ProjectsPage.tsx': { stage: 0, autoSendUrl: 1, composeSend: 0, why: 'unmarked launch', reason: 'a planned run’s Chat: the plan’s text goes out unmarked' },
   'src/pages/chat/McpSignInNeededNotice.tsx': { stage: 0, autoSendUrl: 0, composeSend: 1, why: 'seen', reason: 'the person presses the Sign in button that names its server, which sends the catalog sign-in sentence' },
   'src/pages/overview/PromptsTab.tsx': { stage: 0, autoSendUrl: 2, composeSend: 0, why: 'no picture', reason: 'Send to: only the prompt’s `@name` goes out, which cannot name a picture; the gateway expands it as it does a typed `@name`' },
 }
