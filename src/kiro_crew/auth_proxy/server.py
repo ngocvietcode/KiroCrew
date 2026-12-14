@@ -51,7 +51,7 @@ _CLOSE_TIMEOUT_SECS = 5.0
 #: Windows sign-in can resend the request on each leg.
 _MAX_FORWARD_BODY = 1024 * 1024
 #: The realm named in the challenge a client without the token receives.
-REALM = "MyIQ local proxy"
+REALM = "Sao Khuê local proxy"
 #: Hop-by-hop headers dropped before a plain-HTTP request is forwarded.
 _HOP_HEADERS = frozenset(
     {"proxy-authorization", "proxy-connection", "connection", "keep-alive", "te", "upgrade"}

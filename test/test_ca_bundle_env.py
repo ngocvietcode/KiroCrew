@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from kiro_crew import ca_bundle_env
-from kiro_crew.acp import myiq_server
+from kiro_crew.acp import saokhue_server
 
 BUNDLE = "/data/system-ca-bundle.pem"
 
@@ -21,7 +21,7 @@ def exported(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
         calls.append(environ)
         return BUNDLE
 
-    monkeypatch.setattr(myiq_server, "ensure_system_ca_bundle", _export)
+    monkeypatch.setattr(saokhue_server, "ensure_system_ca_bundle", _export)
     return calls
 
 
@@ -75,7 +75,7 @@ def test_no_bundle_leaves_the_environment_alone(
             raise outcome
         return outcome
 
-    monkeypatch.setattr(myiq_server, "ensure_system_ca_bundle", _export)
+    monkeypatch.setattr(saokhue_server, "ensure_system_ca_bundle", _export)
     env = {"PATH": "/bin"}
 
     assert ca_bundle_env.export_for_children(env, windows=True) is None

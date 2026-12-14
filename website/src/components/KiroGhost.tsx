@@ -3,7 +3,7 @@ interface KiroGhostProps {
   className?: string
 }
 
-/** The MyIQ (VPBank) emblem — Bông Hoa Thịnh Vượng VPBank. */
+/** The Sao Khuê (VPBank) emblem — Bông Hoa Thịnh Vượng VPBank. */
 export function KiroGhost({ size = 40, className = '' }: KiroGhostProps) {
   return (
     <svg width={size} height={size} viewBox="0 -22 272 272" fill="none" className={className}>

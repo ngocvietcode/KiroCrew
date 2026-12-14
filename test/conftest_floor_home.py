@@ -133,7 +133,7 @@ def _real_data_homes() -> "tuple[pathlib.Path, ...]":
         base / leaf
         for base in bases
         for leaf in (
-            pathlib.Path(".myiq"),
+            pathlib.Path(".vpbank", "saokhue"),
             pathlib.Path(".kiro", "crew"),
             pathlib.Path(".kirocrew"),
         )
@@ -634,7 +634,7 @@ def _is_the_operators_default_home(path) -> bool:
     try:
         resolved = pathlib.Path(path).resolve()
         return resolved in {
-            (_REAL_USER_HOME / ".myiq").resolve(),
+            (_REAL_USER_HOME / ".vpbank" / "saokhue").resolve(),
             (_REAL_USER_HOME / ".kiro" / "crew").resolve(),
         }
     except OSError:

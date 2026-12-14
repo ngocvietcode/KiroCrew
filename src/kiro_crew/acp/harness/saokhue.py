@@ -1,6 +1,6 @@
-"""Built-in MyIQ CLI ACP server, launched one process per session by ``AcpClient``.
+"""Built-in Sao Khuê CLI ACP server, launched one process per session by ``AcpClient``.
 
-Runs Kiro Crew's own Python ACP server (:mod:`kiro_crew.acp.myiq_server`) over stdio
+Runs Kiro Crew's own Python ACP server (:mod:`kiro_crew.acp.saokhue_server`) over stdio
 with no external CLI binary required. Pre-spawn governance checks mirror the first-party
 ``--agent`` spawn path so fork governance, shared-template ceilings, and managed-agent
 shadowing are enforced before the subprocess starts.
@@ -20,41 +20,41 @@ from kiro_crew.acp.child_env_defaults import apply_child_env_defaults
 from kiro_crew.acp.harness.base import ProcessAdapter, ProcessSession, SpawnContext, SpawnPlan
 from kiro_crew.acp.transport_errors import AcpError
 from kiro_crew.agent import ForkGovernanceUnresolved
-from kiro_crew.agent_sdk.backends import ACP_BACKEND_MYIQ
+from kiro_crew.agent_sdk.backends import ACP_BACKEND_SAOKHUE
 
 logger = logging.getLogger("kiro_crew.acp.client")
 
-__all__ = ["MYIQ_SERVER_MODULE", "MYIQ_SERVER_SCRIPT", "MyIQLaunch"]
+__all__ = ["SAOKHUE_SERVER_MODULE", "SAOKHUE_SERVER_SCRIPT", "SaokhueLaunch"]
 
-MYIQ_SERVER_MODULE = "kiro_crew.acp.myiq_server"
-MYIQ_SERVER_SCRIPT = str(Path(__file__).resolve().parents[1] / "myiq_server.py")
+SAOKHUE_SERVER_MODULE = "kiro_crew.acp.saokhue_server"
+SAOKHUE_SERVER_SCRIPT = str(Path(__file__).resolve().parents[1] / "saokhue_server.py")
 
-_MYIQ_ENV_KEYS: tuple[str, ...] = (
-    "MYIQ_CLI_HOME",
-    "MYIQ_BASE_URL",
-    "MYIQ_PROXY_URL",
-    "MYIQ_ACCESS_TOKEN",
-    "MYIQ_API_KEY",
-    "MYIQ_MODEL",
-    "MYIQ_TIMEOUT",
-    "MYIQ_OIDC_AUTHORIZE_URL",
-    "MYIQ_OIDC_DEVICE_AUTH_URL",
-    "MYIQ_OIDC_TOKEN_URL",
-    "MYIQ_OIDC_USERINFO_URL",
-    "MYIQ_OIDC_REVOKE_URL",
-    "MYIQ_CLIENT_ID",
-    "MYIQ_OIDC_SCOPE",
-    "MYIQ_OIDC_RESOURCE",
-    "MYIQ_SSL_VERIFY",
-    "MYIQ_REQUIRE_LOGIN",
+_SAOKHUE_ENV_KEYS: tuple[str, ...] = (
+    "SAOKHUE_CLI_HOME",
+    "SAOKHUE_BASE_URL",
+    "SAOKHUE_PROXY_URL",
+    "SAOKHUE_ACCESS_TOKEN",
+    "SAOKHUE_API_KEY",
+    "SAOKHUE_MODEL",
+    "SAOKHUE_TIMEOUT",
+    "SAOKHUE_OIDC_AUTHORIZE_URL",
+    "SAOKHUE_OIDC_DEVICE_AUTH_URL",
+    "SAOKHUE_OIDC_TOKEN_URL",
+    "SAOKHUE_OIDC_USERINFO_URL",
+    "SAOKHUE_OIDC_REVOKE_URL",
+    "SAOKHUE_CLIENT_ID",
+    "SAOKHUE_OIDC_SCOPE",
+    "SAOKHUE_OIDC_RESOURCE",
+    "SAOKHUE_SSL_VERIFY",
+    "SAOKHUE_REQUIRE_LOGIN",
     "OPENAI_BASE_URL",
     "OPENAI_API_BASE",
     "OPENAI_API_KEY",
 )
 
 
-def _read_dotenv_myiq_vars(dotenv_path: Path) -> dict[str, str]:
-    """Read MyIQ CLI-related variables from *dotenv_path* without mutating os.environ."""
+def _read_dotenv_saokhue_vars(dotenv_path: Path) -> dict[str, str]:
+    """Read Sao Khuê CLI-related variables from *dotenv_path* without mutating os.environ."""
     found: dict[str, str] = {}
     try:
         if not dotenv_path.is_file():
@@ -70,7 +70,7 @@ def _read_dotenv_myiq_vars(dotenv_path: Path) -> dict[str, str]:
             line = line[len("export ") :].strip()
         key, _, val = line.partition("=")
         key = key.strip()
-        if key not in _MYIQ_ENV_KEYS:
+        if key not in _SAOKHUE_ENV_KEYS:
             continue
         val = val.strip()
         if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
@@ -80,23 +80,23 @@ def _read_dotenv_myiq_vars(dotenv_path: Path) -> dict[str, str]:
     return found
 
 
-def inject_myiq_env(env: dict[str, str]) -> None:
-    """Populate *env* with MyIQ CLI settings from ``<config_dir>/.env`` when unset."""
+def inject_saokhue_env(env: dict[str, str]) -> None:
+    """Populate *env* with Sao Khuê CLI settings from ``<config_dir>/.env`` when unset."""
     from kiro_crew.config.paths import config_dir
 
-    dotenv_vars = _read_dotenv_myiq_vars(config_dir() / ".env")
+    dotenv_vars = _read_dotenv_saokhue_vars(config_dir() / ".env")
     for key, val in dotenv_vars.items():
         if not env.get(key):
             env[key] = val
 
 
-class MyIQLaunch(ProcessAdapter):
-    """Built-in MyIQ CLI ACP server launched via ``sys.executable -m kiro_crew.acp.myiq_server``."""
+class SaokhueLaunch(ProcessAdapter):
+    """Built-in Sao Khuê CLI ACP server launched via ``sys.executable -m kiro_crew.acp.saokhue_server``."""
 
-    backend = ACP_BACKEND_MYIQ
+    backend = ACP_BACKEND_SAOKHUE
 
     async def resolve_spawn(self, ctx: SpawnContext) -> SpawnPlan:
-        """Build the ``python -m kiro_crew.acp.myiq_server`` argv after agent gates."""
+        """Build the ``python -m kiro_crew.acp.saokhue_server`` argv after agent gates."""
         if ctx.agent:
             try:
                 await asyncio.to_thread(agent_mod.ensure_agent_materialized, ctx.agent)
@@ -112,7 +112,7 @@ class MyIQLaunch(ProcessAdapter):
                 await asyncio.to_thread(
                     agent_mod.require_shared_template_within_ceiling,
                     ctx.agent,
-                    ACP_BACKEND_MYIQ,
+                    ACP_BACKEND_SAOKHUE,
                 )
             except agent_mod.SharedTemplateOverCeiling as exc:
                 raise AcpError(str(exc)) from exc
@@ -129,24 +129,24 @@ class MyIQLaunch(ProcessAdapter):
         if ctx.session is not None:
             await ctx.session._prepare_session_mcp()
 
-        argv = [sys.executable, MYIQ_SERVER_SCRIPT, "acp"]
+        argv = [sys.executable, SAOKHUE_SERVER_SCRIPT, "acp"]
         if ctx.agent:
             argv += ["--agent", ctx.agent]
         if ctx.model and ctx.model != "auto":
             argv += ["--model", ctx.model]
         return SpawnPlan(
             argv=argv,
-            spawn_label="myiq-cli acp",
-            stderr_label="myiq-cli",
+            spawn_label="saokhue-cli acp",
+            stderr_label="saokhue-cli",
         )
 
     def session_mcp_servers(self, session: ProcessSession) -> list[dict[str, Any]]:
-        """The MyIQ session's member mounts, warmed by the spawn."""
-        return session._myiq_session_mcp_servers()
+        """The Sao Khuê session's member mounts, warmed by the spawn."""
+        return session._saokhue_session_mcp_servers()
 
     def apply_spawn_env(self, env: dict[str, str], *, spawned_binary: str | None = None) -> None:
-        """Forward MyIQ CLI configuration from ``~/.kiro/crew/.env`` and child env defaults."""
-        inject_myiq_env(env)
+        """Forward Sao Khuê CLI configuration from ``~/.kiro/crew/.env`` and child env defaults."""
+        inject_saokhue_env(env)
         apply_child_env_defaults(env)
 
     def record_session_projection(

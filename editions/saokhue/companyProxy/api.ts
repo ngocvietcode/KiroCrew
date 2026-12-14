@@ -57,7 +57,7 @@ export interface CompanyProxyTestResult {
   scheme: string
 }
 
-export const COMPANY_PROXY_QUERY_KEY = ['myiq', 'company-proxy'] as const
+export const COMPANY_PROXY_QUERY_KEY = ['saokhue', 'company-proxy'] as const
 
 export const companyProxyApi = {
   status: () => t.get('/api/network/proxy').then(t.j) as Promise<CompanyProxyStatus>,

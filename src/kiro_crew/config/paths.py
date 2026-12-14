@@ -39,14 +39,12 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# ``config_dir()`` defaults to ``~/.myiq``: the base directory IS the data root,
-# so the leaf is empty (``Path`` drops an empty segment). Readers that rebuild the
-# default as ``home / KIRO_BASE_DIR_NAME / CONFIG_DIR_LEAF`` still get ``~/.myiq``.
-# ``CONFIG_DIR_NAME`` stays a POSIX-style relative literal so string checks (e.g.
-# the security keystone) can match it uniformly.
-KIRO_BASE_DIR_NAME = ".myiq"
-CONFIG_DIR_LEAF = ""
-CONFIG_DIR_NAME = "/".join(p for p in (KIRO_BASE_DIR_NAME, CONFIG_DIR_LEAF) if p)  # ".myiq"
+# ``config_dir()`` defaults to ``~/.vpbank/saokhue``. ``CONFIG_DIR_NAME`` stays a
+# POSIX-style relative literal so string checks (e.g. the security keystone) can
+# match it uniformly.
+KIRO_BASE_DIR_NAME = ".vpbank"
+CONFIG_DIR_LEAF = "saokhue"
+CONFIG_DIR_NAME = "/".join(p for p in (KIRO_BASE_DIR_NAME, CONFIG_DIR_LEAF) if p)  # ".vpbank/saokhue"
 
 # The pre-move top-level home (``~/.kirocrew``). One constant so the security
 # keystone, autonudge, seed and other legacy-path readers share it.
@@ -97,7 +95,7 @@ _HOME_CREATE_MODE = 0o777 if sys.platform == "win32" else 0o700
 
 
 def _default_home() -> Path:
-    """Resolve the default (non-override) data root: ``~/.myiq``."""
+    """Resolve the default (non-override) data root: ``~/.vpbank/saokhue``."""
     return Path.home() / KIRO_BASE_DIR_NAME / CONFIG_DIR_LEAF
 
 
@@ -127,7 +125,10 @@ def _resolve_default_home() -> Path:
     """
     global _resolved_home
     if _resolved_home is None:
-        _resolved_home = _default_home()
+        from kiro_crew.saokhue_home_migration import finish_moved_home, settle_data_home
+
+        _resolved_home = settle_data_home(_default_home())
+        finish_moved_home(_resolved_home)
     return _resolved_home
 
 
@@ -353,7 +354,7 @@ def _valid_override_home() -> Path | None:
     :data:`_override_home_pin`.
     """
     global _override_home_pin
-    override = os.environ.get("MYIQ_HOME") or os.environ.get("KIROCREW_HOME")
+    override = os.environ.get("SAOKHUE_HOME") or os.environ.get("KIROCREW_HOME")
     if not override:
         return None
     pin = _override_home_pin
@@ -802,7 +803,7 @@ def config_dir() -> Path:
     # Before the memo, which is process-wide: a thread's pin must not enter it.
     if _pinned_homes and (pinned := _pinned_homes.get(threading.get_ident())) is not None:
         return pinned
-    override_raw = os.environ.get("MYIQ_HOME") or os.environ.get("KIROCREW_HOME")
+    override_raw = os.environ.get("SAOKHUE_HOME") or os.environ.get("KIROCREW_HOME")
     memo = _config_dir_memo
     if memo is not None and memo[0] == override_raw and memo[1] is _resolved_home:
         return memo[2]

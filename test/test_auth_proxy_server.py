@@ -178,7 +178,7 @@ async def test_a_client_without_the_token_is_challenged_and_nothing_goes_upstrea
         _, writer, head = await _connect(port, f"127.0.0.1:{echo_port}", auth=auth)
         writer.close()
         assert head.startswith("HTTP/1.1 407")
-        assert 'Proxy-Authenticate: Basic realm="MyIQ local proxy"' in head
+        assert 'Proxy-Authenticate: Basic realm="Sao Khuê local proxy"' in head
         assert company.seen == []
 
 

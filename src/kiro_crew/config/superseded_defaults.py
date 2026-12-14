@@ -653,8 +653,8 @@ SUPERSEDED_DEFAULTS: tuple[SupersededDefault, ...] = (
         dotted_key="agent.mcp_registry_mode",
         old_default=True,
         new_default=False,
-        changed_in="myiq: mcp registry off by default",
-        note="true withholds every agent-spec MCP server on MyIQ and KAS; "
+        changed_in="saokhue: mcp registry off by default",
+        note="true withholds every agent-spec MCP server on Sao Khuê and KAS; "
         "keep it only on an account an enterprise MCP registry governs",
     ),
     # Remote Crew went from off to on by default. Old full saves wrote false on

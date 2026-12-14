@@ -19,13 +19,14 @@
 
 const nodeOs = require("os");
 const nodePath = require("path");
+const { settleDataHome } = require("./saokhue-home-migration");
 
 function canonicalHome(os = nodeOs, path = nodePath) {
-  return path.join(os.homedir(), ".myiq");
+  return path.join(os.homedir(), ".vpbank", "saokhue");
 }
 
 /**
- * The resolved MYIQ_HOME / KIROCREW_HOME override iff set AND valid, else null. Mirrors
+ * The resolved SAOKHUE_HOME / KIROCREW_HOME override iff set AND valid, else null. Mirrors
  * paths.py _valid_override_home: the value is expanduser()'d + resolve()'d to a
  * normalized absolute path (so a literal "~/foo" or a relative override matches
  * Python instead of being read verbatim), then a filesystem/drive root or a
@@ -34,7 +35,7 @@ function canonicalHome(os = nodeOs, path = nodePath) {
  * @returns {string|null}
  */
 function validOverride(env, os, path) {
-  const raw = env.MYIQ_HOME || env.KIROCREW_HOME;
+  const raw = env.SAOKHUE_HOME || env.KIROCREW_HOME;
   if (!raw) return null;
   // Expand a leading "~" against the home dir (path.resolve treats "~" as a
   // literal segment, unlike Python's expanduser()), then normalize to absolute.
@@ -56,8 +57,15 @@ function validOverride(env, os, path) {
  * @param {{env?: object, os?: object, path?: object}} deps
  * @returns {string}
  */
-function resolveHome({ env = process.env, os = nodeOs, path = nodePath } = {}) {
-  return validOverride(env, os, path) || canonicalHome(os, path);
+function resolveHome({ env = process.env, os = nodeOs, path = nodePath, fs } = {}) {
+  return validOverride(env, os, path) || settledHome(env, os, path, fs);
+}
+
+// The default home after a MyIQ-era ~/.myiq is moved into it (saokhue-home-migration.js).
+// A move that fails sets KIROCREW_HOME to ~/.myiq, which every later call reads as
+// the override.
+function settledHome(env, os, path, fs) {
+  return settleDataHome({ target: canonicalHome(os, path), env, path, ...(fs ? { fs } : {}) });
 }
 
 /**
@@ -68,7 +76,7 @@ function resolveHome({ env = process.env, os = nodeOs, path = nodePath } = {}) {
  */
 function secretCandidates({ env = process.env, os = nodeOs, path = nodePath } = {}) {
   const override = validOverride(env, os, path);
-  const home = override || canonicalHome(os, path);
+  const home = override || settledHome(env, os, path);
   return [path.join(home, ".local_secret")];
 }
 

@@ -1,7 +1,7 @@
-"""Built-in ACP server backed by MyIQ / OpenAI-compatible Chat Completions API.
+"""Built-in ACP server backed by Sao Khuê / OpenAI-compatible Chat Completions API.
 
-Runs as a subprocess over stdio JSON-RPC 2.0 (``python -m kiro_crew.acp.myiq_server``)
-so Kiro Crew can connect directly to MyIQ Gateway (or any OpenAI-compatible API)
+Runs as a subprocess over stdio JSON-RPC 2.0 (``python -m kiro_crew.acp.saokhue_server``)
+so Kiro Crew can connect directly to Sao Khuê Gateway (or any OpenAI-compatible API)
 on any platform, including Windows without external CLI binaries or OS sandboxes.
 
 Every tool execution (built-in workspace tools and MCP tools alike) emits an ACP
@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import sys
 
-# When invoked directly as ``python .../kiro_crew/acp/myiq_server.py``, Python puts
+# When invoked directly as ``python .../kiro_crew/acp/saokhue_server.py``, Python puts
 # ``.../kiro_crew/acp`` on ``sys.path[0]``, where sibling ``types.py`` would shadow
 # stdlib ``types``. Replace that directory entry with the package root (``src/``) before
 # importing any stdlib module that imports ``types``.
@@ -39,20 +39,20 @@ from typing import Any
 from kiro_crew import platform_compat
 from kiro_crew.config.paths import config_dir, kiro_agents_dir
 from kiro_crew.http_proxy import resolve_proxy
-from kiro_crew.myiq_cli import turns as _sk_turns
-from kiro_crew.myiq_cli.auth import (
+from kiro_crew.remote_session import workspace_tools
+from kiro_crew.saokhue_cli import turns as _sk_turns
+from kiro_crew.saokhue_cli.auth import (
     _match_listed_model,
     _persist_preferred_model,
-    _select_valid_myiq_model,
-    load_myiq_user_auth,
-    resolve_myiq_settings,
+    _select_valid_saokhue_model,
+    load_saokhue_user_auth,
+    resolve_saokhue_settings,
 )
-from kiro_crew.myiq_cli.base import (
+from kiro_crew.saokhue_cli.base import (
     BUILTIN_TOOL_KINDS,
     BUILTIN_TOOL_SCHEMAS,
     DEFAULT_CONTEXT_WINDOW_TOKENS,
     DEFAULT_FALLBACK_MODEL,
-    DEFAULT_MYIQ_BASE_URL,
     DEFAULT_OIDC_AUTHORIZE_URL,
     DEFAULT_OIDC_CLIENT_ID,
     DEFAULT_OIDC_DEVICE_AUTH_URL,
@@ -60,6 +60,7 @@ from kiro_crew.myiq_cli.base import (
     DEFAULT_OIDC_SCOPE,
     DEFAULT_OIDC_TOKEN_URL,
     DEFAULT_OIDC_USERINFO_URL,
+    DEFAULT_SAOKHUE_BASE_URL,
     MAX_AGENT_TURNS,
     METHOD_AGENT_SWITCHED,
     METHOD_CANCEL,
@@ -90,20 +91,19 @@ from kiro_crew.myiq_cli.base import (
     UPDATE_TOOL_CALL_UPDATE,
     UPDATE_USAGE,
     aiohttp,
-    myiq_auth_path,
+    saokhue_auth_path,
 )
-from kiro_crew.myiq_cli.cli import _cli_login, _cli_logout, _cli_models, _cli_status
-from kiro_crew.myiq_cli.mcp_client import StdioMcpClient, mcp_function_name
-from kiro_crew.myiq_cli.tls import (
+from kiro_crew.saokhue_cli.cli import _cli_login, _cli_logout, _cli_models, _cli_status
+from kiro_crew.saokhue_cli.mcp_client import StdioMcpClient, mcp_function_name
+from kiro_crew.saokhue_cli.tls import (
     _aiohttp_ssl,
     _urlopen_resilient,
     _warn_untrusted_certificate,
     ensure_system_ca_bundle,
 )
-from kiro_crew.myiq_cli.turns import MyIQSession, close_unanswered_tool_calls
-from kiro_crew.remote_session import workspace_tools
+from kiro_crew.saokhue_cli.turns import SaokhueSession, close_unanswered_tool_calls
 
-logger = logging.getLogger("kiro_crew.acp.myiq_server")
+logger = logging.getLogger("kiro_crew.acp.saokhue_server")
 
 #: JSON-RPC ``Invalid params``: what a refused config-option value is answered with.
 _JSONRPC_INVALID_PARAMS = -32602
@@ -113,13 +113,13 @@ class _InvalidParams(ValueError):
     """A request whose parameters the server refuses, answered ``-32602``."""
 
 
-class MyIQAcpServer:
-    """JSON-RPC 2.0 ACP server communicating over stdin/stdout and calling MyIQ."""
+class SaokhueAcpServer:
+    """JSON-RPC 2.0 ACP server communicating over stdin/stdout and calling Sao Khuê."""
 
     def __init__(self, *, agent_name: str = "kirocrew", initial_model: str = "") -> None:
         self._default_agent = agent_name or "kirocrew"
         self._initial_model = initial_model
-        self._sessions: dict[str, MyIQSession] = {}
+        self._sessions: dict[str, SaokhueSession] = {}
         self._next_server_req_id = 10_000
         self._pending_client_replies: dict[int | str, asyncio.Future[dict[str, Any]]] = {}
         self._write_lock = asyncio.Lock()
@@ -208,7 +208,7 @@ class MyIQAcpServer:
                 logger.debug("Could not resolve file:// prompt %s", p, exc_info=True)
         return prompt
 
-    async def _fetch_myiq_models(self, base_url: str, api_key: str) -> list[str]:
+    async def _fetch_saokhue_models(self, base_url: str, api_key: str) -> list[str]:
         """Query ``GET {base_url}/v1/models`` for available model IDs, with cached auth fallback."""
         headers: dict[str, str] = {"Accept": "application/json"}
         if api_key:
@@ -249,7 +249,7 @@ class MyIQAcpServer:
                     return models
         except Exception:
             logger.debug("Could not fetch /v1/models from %s", url, exc_info=True)
-        user_auth = load_myiq_user_auth(auto_refresh=False)
+        user_auth = load_saokhue_user_auth(auto_refresh=False)
         cached = user_auth.get("models")
         if isinstance(cached, list):
             cached_models = [
@@ -307,7 +307,7 @@ class MyIQAcpServer:
                     }
 
         # A member session's session-control and crew-panel servers arrive here, on
-        # the session/new array Crew composes (``AcpClient._myiq_session_mcp_servers``).
+        # the session/new array Crew composes (``AcpClient._saokhue_session_mcp_servers``).
         for item in wire_servers:
             if not isinstance(item, dict):
                 continue
@@ -335,7 +335,7 @@ class MyIQAcpServer:
 
     async def _mount_mcp_servers(
         self,
-        session: MyIQSession,
+        session: SaokhueSession,
         entries: list[dict[str, Any]],
     ) -> None:
         """Start stdio MCP servers concurrently and populate ``session.mcp_clients``."""
@@ -378,7 +378,7 @@ class MyIQAcpServer:
         if entries:
             await asyncio.gather(*(_start_one(e) for e in entries), return_exceptions=True)
 
-    def _session_response_payload(self, session: MyIQSession) -> dict[str, Any]:
+    def _session_response_payload(self, session: SaokhueSession) -> dict[str, Any]:
         models_list = list(session.available_models) or [session.model]
         if session.model and session.model not in models_list:
             models_list = [session.model, *models_list]
@@ -415,9 +415,9 @@ class MyIQAcpServer:
         }
 
     def _transcript_path(self, session_id: str) -> Path:
-        return config_dir() / "myiq_sessions" / f"{session_id}.json"
+        return config_dir() / "saokhue_sessions" / f"{session_id}.json"
 
-    def _save_transcript(self, session: MyIQSession) -> None:
+    def _save_transcript(self, session: SaokhueSession) -> None:
         try:
             path = self._transcript_path(session.session_id)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -464,11 +464,11 @@ class MyIQAcpServer:
     ) -> dict[str, Any]:
         cwd = str(params.get("cwd") or os.getcwd())
         sid = session_id or uuid.uuid4().hex
-        base_url, api_key, env_model, _ = resolve_myiq_settings()
-        models = await self._fetch_myiq_models(base_url, api_key)
+        base_url, api_key, env_model, _ = resolve_saokhue_settings()
+        models = await self._fetch_saokhue_models(base_url, api_key)
         models_listed = bool(models)
 
-        chosen_model = _select_valid_myiq_model(self._initial_model, models, env_model)
+        chosen_model = _select_valid_saokhue_model(self._initial_model, models, env_model)
         if models_listed and chosen_model not in models:
             models = [chosen_model, *models]
 
@@ -480,7 +480,7 @@ class MyIQAcpServer:
         mcp_entries, disabled_tools, zero_tools = self._normalize_mcp_entries(spec, wire_servers)
 
         restored_messages = self._load_transcript_messages(sid) if session_id else []
-        session = MyIQSession(
+        session = SaokhueSession(
             session_id=sid,
             cwd=cwd,
             agent_name=self._default_agent,
@@ -512,7 +512,7 @@ class MyIQAcpServer:
         )
         return {}
 
-    def _apply_model_pick(self, session: MyIQSession, requested: str) -> None:
+    def _apply_model_pick(self, session: SaokhueSession, requested: str) -> None:
         """Put *session* on the model *requested* names, or refuse it.
 
         A pick the endpoint does not list is refused rather than replaced with a
@@ -527,7 +527,7 @@ class MyIQAcpServer:
             if not resolved:
                 raise _InvalidParams(
                     f"Invalid value for config option {MODEL_CONFIG_ID}: {requested!r} "
-                    "is not a model this MyIQ endpoint serves"
+                    "is not a model this Sao Khuê endpoint serves"
                 )
         else:
             resolved = requested
@@ -576,7 +576,7 @@ class MyIQAcpServer:
             if session.active_turn_task is not None and not session.active_turn_task.done():
                 session.active_turn_task.cancel()
 
-    def _build_openai_tools(self, session: MyIQSession) -> list[dict[str, Any]]:
+    def _build_openai_tools(self, session: SaokhueSession) -> list[dict[str, Any]]:
         if session.zero_tools:
             return []
         tools: list[dict[str, Any]] = list(BUILTIN_TOOL_SCHEMAS)
@@ -634,7 +634,7 @@ class MyIQAcpServer:
 
     async def _request_tool_permission(
         self,
-        session: MyIQSession,
+        session: SaokhueSession,
         *,
         tool_call_id: str,
         title: str,
@@ -704,7 +704,7 @@ class MyIQAcpServer:
         return False
 
     async def _execute_builtin_tool(
-        self, session: MyIQSession, tool_name: str, args: dict[str, Any]
+        self, session: SaokhueSession, tool_name: str, args: dict[str, Any]
     ) -> tuple[str, bool]:
         ws = workspace_tools.Workspace(session.cwd)
         try:
@@ -757,7 +757,7 @@ class MyIQAcpServer:
                 child_env = {
                     k: v
                     for k, v in os.environ.items()
-                    if k not in ("MYIQ_API_KEY", "MYIQ_ACCESS_TOKEN", "OPENAI_API_KEY")
+                    if k not in ("SAOKHUE_API_KEY", "SAOKHUE_ACCESS_TOKEN", "OPENAI_API_KEY")
                 }
                 proc = await asyncio.create_subprocess_shell(
                     command,
@@ -786,10 +786,10 @@ class MyIQAcpServer:
         except Exception as exc:
             return f"Tool execution error: {exc}", True
 
-    # Owner: kiro_crew.myiq_cli.turns
-    _stream_myiq_turn = _sk_turns._stream_myiq_turn
+    # Owner: kiro_crew.saokhue_cli.turns
+    _stream_saokhue_turn = _sk_turns._stream_saokhue_turn
 
-    _stream_myiq_turn_urllib = _sk_turns._stream_myiq_turn_urllib
+    _stream_saokhue_turn_urllib = _sk_turns._stream_saokhue_turn_urllib
 
     async def handle_prompt(self, params: dict[str, Any]) -> dict[str, Any]:
         sid = str(params.get("sessionId") or "")
@@ -836,7 +836,7 @@ class MyIQAcpServer:
                     c_read,
                     c_write,
                     step_cost,
-                ) = await self._stream_myiq_turn(session, openai_messages, tools)
+                ) = await self._stream_saokhue_turn(session, openai_messages, tools)
                 total_in += in_tok
                 total_out += out_tok
                 total_cache_read += c_read
@@ -1124,7 +1124,7 @@ def main(argv: list[str] | None = None) -> int:
         ensure_system_ca_bundle()
     raw_argv = list(sys.argv[1:] if argv is None else argv)
 
-    # Support `myiq-cli auth login` / `myiq-cli auth logout` / `myiq-cli auth status`
+    # Support `saokhue-cli auth login` / `saokhue-cli auth logout` / `saokhue-cli auth status`
     if (
         len(raw_argv) >= 2
         and raw_argv[0] == "auth"
@@ -1137,14 +1137,14 @@ def main(argv: list[str] | None = None) -> int:
         sub_argv = raw_argv[1:]
         if cmd == "login":
             p = argparse.ArgumentParser(
-                prog="myiq-cli login", description="Sign in to MyIQ per user"
+                prog="saokhue-cli login", description="Sign in to Sao Khuê per user"
             )
             p.add_argument(
                 "--url",
                 "--server",
                 dest="url",
                 default="",
-                help=f"MyIQ Server URL (default: {DEFAULT_MYIQ_BASE_URL}/v1)",
+                help=f"Sao Khuê Server URL (default: {DEFAULT_SAOKHUE_BASE_URL}/v1)",
             )
             p.add_argument(
                 "--method",
@@ -1216,17 +1216,17 @@ def main(argv: list[str] | None = None) -> int:
             return _cli_models()
 
     parser = argparse.ArgumentParser(
-        prog="myiq-cli",
+        prog="saokhue-cli",
         description=(
-            "MyIQ built-in CLI & ACP server.\n"
-            f"Default Server: {DEFAULT_MYIQ_BASE_URL}/v1 (IdP client_id: {DEFAULT_OIDC_CLIENT_ID})\n\n"
+            "Sao Khuê built-in CLI & ACP server.\n"
+            f"Default Server: {DEFAULT_SAOKHUE_BASE_URL}/v1 (IdP client_id: {DEFAULT_OIDC_CLIENT_ID})\n\n"
             "Commands:\n"
-            "  myiq-cli login                    Sign in via Browser OAuth2 (PKCE) or Device Flow\n"
-            "  myiq-cli login --use-device-flow  Sign in via OAuth2 Device Code (/api/idpOAuth/device/auth)\n"
-            "  myiq-cli logout                   Revoke token & remove ~/.myiq-cli/auth.json\n"
-            "  myiq-cli status                   Show current signed-in user and test connection\n"
-            "  myiq-cli models                   List available models for the signed-in user\n"
-            "  myiq-cli acp                      Run the JSON-RPC 2.0 ACP server over stdio"
+            "  saokhue-cli login                    Sign in via Browser OAuth2 (PKCE) or Device Flow\n"
+            "  saokhue-cli login --use-device-flow  Sign in via OAuth2 Device Code (/api/idpOAuth/device/auth)\n"
+            "  saokhue-cli logout                   Revoke token & remove ~/.saokhue-cli/auth.json\n"
+            "  saokhue-cli status                   Show current signed-in user and test connection\n"
+            "  saokhue-cli models                   List available models for the signed-in user\n"
+            "  saokhue-cli acp                      Run the JSON-RPC 2.0 ACP server over stdio"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1236,15 +1236,15 @@ def main(argv: list[str] | None = None) -> int:
     if not raw_argv:
         parser.print_help()
         print("", flush=True)
-        auth = load_myiq_user_auth(auto_refresh=False)
+        auth = load_saokhue_user_auth(auto_refresh=False)
         if auth and auth.get("access_token"):
             print(
                 f"Current status: SIGNED IN as {auth.get('user_id') or 'user'} "
-                f"({auth.get('base_url') or DEFAULT_MYIQ_BASE_URL}/v1)",
+                f"({auth.get('base_url') or DEFAULT_SAOKHUE_BASE_URL}/v1)",
                 flush=True,
             )
             return 0
-        print(f"Current status: NOT SIGNED IN ({myiq_auth_path()})", flush=True)
+        print(f"Current status: NOT SIGNED IN ({saokhue_auth_path()})", flush=True)
         if sys.stdin.isatty():
             try:
                 ans = input("\nWould you like to sign in now? [Y/n]: ").strip().lower()
@@ -1284,7 +1284,7 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
 
-    server = MyIQAcpServer(agent_name=args.agent, initial_model=args.model)
+    server = SaokhueAcpServer(agent_name=args.agent, initial_model=args.model)
     try:
         asyncio.run(server.serve_stdio())
     except KeyboardInterrupt:
@@ -1299,12 +1299,12 @@ from kiro_crew import _facade_mirror
 
 #: Owner modules, lowest layer first: the first holder of a name answers its reads.
 _OWNERS = (
-    "kiro_crew.myiq_cli.base",
-    "kiro_crew.myiq_cli.tls",
-    "kiro_crew.myiq_cli.auth",
-    "kiro_crew.myiq_cli.mcp_client",
-    "kiro_crew.myiq_cli.turns",
-    "kiro_crew.myiq_cli.cli",
+    "kiro_crew.saokhue_cli.base",
+    "kiro_crew.saokhue_cli.tls",
+    "kiro_crew.saokhue_cli.auth",
+    "kiro_crew.saokhue_cli.mcp_client",
+    "kiro_crew.saokhue_cli.turns",
+    "kiro_crew.saokhue_cli.cli",
 )
 for _owner in _OWNERS:
     _importlib.import_module(_owner)
@@ -1314,7 +1314,7 @@ _EXPORTS.update(_facade_mirror.install(sys.modules[__name__], _OWNERS, excluded=
 sys.modules[__name__].__class__ = _facade_mirror.MirroredModule
 
 if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and IDEs
-    from kiro_crew.myiq_cli.auth import (  # noqa: F401
+    from kiro_crew.saokhue_cli.auth import (  # noqa: F401
         _NON_CHAT_MODEL_SUBSTRINGS,
         _decode_jwt_claims,
         _extract_token_from_response,
@@ -1324,18 +1324,18 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _probe_oidc_userinfo_sync,
         _probe_user_and_models_sync,
         _query_models_endpoint_sync,
-        clear_myiq_user_auth,
+        clear_saokhue_user_auth,
         login_with_browser_sso,
         login_with_device_code,
         login_with_password,
         login_with_token,
         poll_device_code_once,
-        refresh_myiq_user_token,
+        refresh_saokhue_user_token,
         resolve_oidc_endpoints,
-        save_myiq_user_auth,
+        save_saokhue_user_auth,
         start_device_code_flow,
     )
-    from kiro_crew.myiq_cli.base import (  # noqa: F401
+    from kiro_crew.saokhue_cli.base import (  # noqa: F401
         DEFAULT_OIDC_END_SESSION_URL,
         DEFAULT_OIDC_ISSUER,
         DEFAULT_OIDC_REGISTER_URL,
@@ -1344,9 +1344,9 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         MCP_CONNECT_TIMEOUT_SECS,
         UPDATE_AGENT_MESSAGE_CHUNK,
         UPDATE_AGENT_THOUGHT_CHUNK,
-        myiq_cli_home,
+        saokhue_cli_home,
     )
-    from kiro_crew.myiq_cli.tls import (  # noqa: F401
+    from kiro_crew.saokhue_cli.tls import (  # noqa: F401
         _CA_BUNDLE_ENV_VARS,
         _SYSTEM_CA_BUNDLE_CACHE,
         _SYSTEM_SSL_CONTEXT_CACHE,
@@ -1354,11 +1354,11 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _is_ssl_cert_error,
         _tls_verification_disabled,
     )
-    from kiro_crew.myiq_cli.turns import (  # noqa: F401
+    from kiro_crew.saokhue_cli.turns import (  # noqa: F401
         _estimate_messages_tokens,
         _extract_usage_fields,
-        _stream_myiq_turn,
-        _stream_myiq_turn_urllib,
+        _stream_saokhue_turn,
+        _stream_saokhue_turn_urllib,
     )
 
 

@@ -94,7 +94,7 @@ _KNOWN_CONFIG_SECTIONS: frozenset = frozenset(
         "session_environments",
         "telemetry",
         "network",
-        "myiq",
+        "saokhue",
         "snapshot_dir",
         "timezone",
         "auto_update",

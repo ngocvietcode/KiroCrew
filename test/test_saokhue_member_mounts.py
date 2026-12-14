@@ -1,9 +1,9 @@
-"""MyIQ receives a crewmate's MCP servers the way every member backend does.
+"""Sao Khuê receives a crewmate's MCP servers the way every member backend does.
 
-``myiq_server`` reads the agent spec's own servers itself, so Crew's array for it
+``saokhue_server`` reads the agent spec's own servers itself, so Crew's array for it
 carries only what a spec cannot: a member DM session's session-control and crew-panel
 servers, composed by ``AcpClient._mirrorless_member_mounts`` under the same switch-offs
-as on the other member backends, and handed over by ``MyIQLaunch``. A crewmate's
+as on the other member backends, and handed over by ``SaokhueLaunch``. A crewmate's
 worker session runs on the worker spec the other backends' projections read.
 """
 
@@ -20,11 +20,11 @@ from acp_session_mcp_helpers import agents_dir_fixture  # noqa: F401
 from acp_session_mcp_helpers import isolated_seed_provenance  # noqa: F401
 from acp_session_mcp_helpers import _by_name, _write_spec
 
-from kiro_crew.acp import myiq_server
+from kiro_crew.acp import saokhue_server
 from kiro_crew.acp.client import AcpClient
 from kiro_crew.acp.harness.base import SpawnContext
-from kiro_crew.acp.harness.myiq import MyIQLaunch
-from kiro_crew.agent_sdk.backends import ACP_BACKEND_MYIQ
+from kiro_crew.acp.harness.saokhue import SaokhueLaunch
+from kiro_crew.agent_sdk.backends import ACP_BACKEND_SAOKHUE
 
 _MEMBER_KEY = "dashboard:member-kirocrew"
 
@@ -33,7 +33,7 @@ def _member_client(tmp_path: Path) -> AcpClient:
     client = AcpClient(
         work_dir=tmp_path,
         agent="kirocrew",
-        acp_backend=ACP_BACKEND_MYIQ,
+        acp_backend=ACP_BACKEND_SAOKHUE,
         session_key=_MEMBER_KEY,
     )
     client.member_context = True
@@ -49,26 +49,26 @@ def _member_array(tmp_path: Path, agents_dir: Path, monkeypatch: Any) -> dict[st
     monkeypatch.setattr(members, "crew_panel_enabled", lambda: False)
     client = _member_client(tmp_path)
     asyncio.run(client._prepare_session_mcp())
-    return _by_name(MyIQLaunch().session_mcp_servers(client))
+    return _by_name(SaokhueLaunch().session_mcp_servers(client))
 
 
-def test_a_member_session_hands_myiq_its_session_control_server_once_fenced(
+def test_a_member_session_hands_saokhue_its_session_control_server_once_fenced(
     tmp_path: Path, agents_dir: Path, monkeypatch: Any
 ) -> None:
-    from kiro_crew import members, myiq_permission_surface
+    from kiro_crew import members, saokhue_permission_surface
 
-    monkeypatch.setattr(myiq_permission_surface, "permission_surface_fenced", lambda: True)
+    monkeypatch.setattr(saokhue_permission_surface, "permission_surface_fenced", lambda: True)
 
     assert members.MEMBER_DISPATCH_SERVER in _member_array(tmp_path, agents_dir, monkeypatch)
 
 
-def test_session_control_is_withheld_while_myiq_code_is_not_fenced(
+def test_session_control_is_withheld_while_saokhue_code_is_not_fenced(
     tmp_path: Path, agents_dir: Path, monkeypatch: Any, caplog: Any
 ) -> None:
     from kiro_crew import members
 
     monkeypatch.setattr(
-        "kiro_crew.myiq_permission_surface.permission_surface_fenced", lambda: False
+        "kiro_crew.saokhue_permission_surface.permission_surface_fenced", lambda: False
     )
     with caplog.at_level("WARNING"):
         names = _member_array(tmp_path, agents_dir, monkeypatch)
@@ -77,14 +77,14 @@ def test_session_control_is_withheld_while_myiq_code_is_not_fenced(
     assert "permission surface not Crew-owned" in caplog.text
 
 
-def test_an_ordinary_session_hands_myiq_no_server(tmp_path: Path, agents_dir: Path) -> None:
+def test_an_ordinary_session_hands_saokhue_no_server(tmp_path: Path, agents_dir: Path) -> None:
     _write_spec(agents_dir, servers={"foo": {"command": "/bin/foo"}}, tools=["@foo"])
-    client = AcpClient(work_dir=tmp_path, agent="kirocrew", acp_backend=ACP_BACKEND_MYIQ)
+    client = AcpClient(work_dir=tmp_path, agent="kirocrew", acp_backend=ACP_BACKEND_SAOKHUE)
 
     asyncio.run(client._prepare_session_mcp())
 
-    # The spec's own servers are read by myiq_server itself, not sent twice.
-    assert MyIQLaunch().session_mcp_servers(client) == []
+    # The spec's own servers are read by saokhue_server itself, not sent twice.
+    assert SaokhueLaunch().session_mcp_servers(client) == []
 
 
 def test_the_launch_warms_the_array_before_the_spawn(tmp_path: Path) -> None:
@@ -102,7 +102,7 @@ def test_the_launch_warms_the_array_before_the_spawn(tmp_path: Path) -> None:
         home=tmp_path,
         session=_Session(),  # type: ignore[arg-type]
     )
-    plan = asyncio.run(MyIQLaunch().resolve_spawn(ctx))
+    plan = asyncio.run(SaokhueLaunch().resolve_spawn(ctx))
 
     assert warmed == [True]
     assert plan.argv[-1] == "acp"
@@ -118,7 +118,7 @@ def test_the_agent_spec_is_read_through_the_session_projection(
 
     monkeypatch.setattr(session_mcp, "agent_spec_snapshot", _snapshot)
     monkeypatch.delenv("KIROCREW_SESSION_KEY", raising=False)
-    server = myiq_server.MyIQAcpServer(agent_name="probe")
+    server = saokhue_server.SaokhueAcpServer(agent_name="probe")
 
     assert server._load_agent_spec("probe", str(tmp_path)) == {
         "name": "probe",
@@ -137,7 +137,7 @@ def test_a_crewmate_worker_runs_on_its_worker_spec(tmp_path: Path, monkeypatch: 
         mate_worker, "worker_session_spec", lambda spec, key, **_k: {**spec, "worker_of": key}
     )
     monkeypatch.setenv("KIROCREW_SESSION_KEY", "worker:mate-1")
-    server = myiq_server.MyIQAcpServer(agent_name=mate_worker.MATE_WORKER_AGENT)
+    server = saokhue_server.SaokhueAcpServer(agent_name=mate_worker.MATE_WORKER_AGENT)
 
     spec = server._load_agent_spec(mate_worker.MATE_WORKER_AGENT, str(tmp_path))
 
@@ -151,9 +151,9 @@ def test_a_worker_without_its_kit_refuses_rather_than_runs_without_it(
     from kiro_crew.acp import session_mcp
 
     monkeypatch.setattr(session_mcp, "agent_spec_snapshot", lambda agent, *, work_dir=None: None)
-    monkeypatch.setattr(myiq_server.MyIQAcpServer, "_read_agent_spec", lambda *_a: {})
+    monkeypatch.setattr(saokhue_server.SaokhueAcpServer, "_read_agent_spec", lambda *_a: {})
     monkeypatch.setenv("KIROCREW_SESSION_KEY", "worker:mate-1")
-    server = myiq_server.MyIQAcpServer(agent_name=mate_worker.MATE_WORKER_AGENT)
+    server = saokhue_server.SaokhueAcpServer(agent_name=mate_worker.MATE_WORKER_AGENT)
 
     with pytest.raises(mate_worker.WorkerKitUnreadable):
         server._load_agent_spec(mate_worker.MATE_WORKER_AGENT, str(tmp_path))
@@ -162,45 +162,45 @@ def test_a_worker_without_its_kit_refuses_rather_than_runs_without_it(
 def test_the_surface_is_governed_only_for_a_crew_owned_harness_on_the_fence(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
-    from kiro_crew import myiq_permission_surface
+    from kiro_crew import saokhue_permission_surface
 
-    monkeypatch.setattr(myiq_permission_surface, "permission_surface_fenced", lambda: True)
-    myiq = AcpClient(work_dir=tmp_path, agent="kirocrew", acp_backend=ACP_BACKEND_MYIQ)
+    monkeypatch.setattr(saokhue_permission_surface, "permission_surface_fenced", lambda: True)
+    saokhue = AcpClient(work_dir=tmp_path, agent="kirocrew", acp_backend=ACP_BACKEND_SAOKHUE)
     goose = AcpClient(work_dir=tmp_path, agent="kirocrew", acp_backend="goose")
-    assert myiq._permission_surface_governed is True
+    assert saokhue._permission_surface_governed is True
     assert goose._permission_surface_governed is False
 
-    monkeypatch.setattr(myiq_permission_surface, "permission_surface_fenced", lambda: False)
-    assert myiq._permission_surface_governed is False
+    monkeypatch.setattr(saokhue_permission_surface, "permission_surface_fenced", lambda: False)
+    assert saokhue._permission_surface_governed is False
 
 
 def test_the_server_is_fenced_only_inside_a_packaged_install_tree(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
-    from kiro_crew import myiq_permission_surface, sandbox
-    from kiro_crew.acp.harness import myiq as harness_myiq
+    from kiro_crew import sandbox, saokhue_permission_surface
+    from kiro_crew.acp.harness import saokhue as harness_saokhue
 
     root = tmp_path / "site-packages" / "kiro_crew"
-    script = root / "acp" / "myiq_server.py"
+    script = root / "acp" / "saokhue_server.py"
     script.parent.mkdir(parents=True)
     script.write_text("", encoding="utf-8")
-    monkeypatch.setattr(harness_myiq, "MYIQ_SERVER_SCRIPT", str(script))
+    monkeypatch.setattr(harness_saokhue, "SAOKHUE_SERVER_SCRIPT", str(script))
     monkeypatch.setattr(sandbox, "_resolved_install_root_targets", lambda: [str(root)])
-    assert myiq_permission_surface.permission_surface_fenced() is True
+    assert saokhue_permission_surface.permission_surface_fenced() is True
 
     monkeypatch.setattr(sandbox, "_resolved_install_root_targets", lambda: [])
-    assert myiq_permission_surface.permission_surface_fenced() is False
+    assert saokhue_permission_surface.permission_surface_fenced() is False
 
     monkeypatch.setattr(sandbox, "_resolved_install_root_targets", lambda: [str(root)])
-    monkeypatch.setattr(myiq_permission_surface, "fences_install_tree", lambda: False)
-    assert myiq_permission_surface.permission_surface_fenced() is False
+    monkeypatch.setattr(saokhue_permission_surface, "fences_install_tree", lambda: False)
+    assert saokhue_permission_surface.permission_surface_fenced() is False
 
 
 def test_a_fence_check_that_cannot_complete_is_not_governed(monkeypatch: Any) -> None:
-    from kiro_crew import edition_install_fence, myiq_permission_surface
+    from kiro_crew import edition_install_fence, saokhue_permission_surface
 
     def _stall(*_a: Any, **_k: Any) -> bool:
         raise RuntimeError("resolver stalled")
 
     monkeypatch.setattr(edition_install_fence, "install_root_write", _stall)
-    assert myiq_permission_surface.permission_surface_fenced() is False
+    assert saokhue_permission_surface.permission_surface_fenced() is False

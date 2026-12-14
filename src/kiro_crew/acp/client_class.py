@@ -914,7 +914,7 @@ class AcpClient:
     _mimocode_session_mcp_servers = _client_mcp_array._mimocode_session_mcp_servers
     _copilot_session_mcp_servers = _client_mcp_array._copilot_session_mcp_servers
     _antigravity_session_mcp_servers = _client_mcp_array._antigravity_session_mcp_servers
-    _myiq_session_mcp_servers = _client_mcp_array._myiq_session_mcp_servers
+    _saokhue_session_mcp_servers = _client_mcp_array._saokhue_session_mcp_servers
     _pi_session_mcp_servers = _client_mcp_array._pi_session_mcp_servers
     _republish_pi_mcp_handoff = _client_mcp_array._republish_pi_mcp_handoff
     _claim_stubs_before_session = _client_mcp_array._claim_stubs_before_session
@@ -1113,7 +1113,7 @@ class AcpClient:
         while that code is on the install-tree write fence."""
         if self.backend not in ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE:
             return False
-        from kiro_crew.myiq_permission_surface import permission_surface_fenced
+        from kiro_crew.saokhue_permission_surface import permission_surface_fenced
 
         return permission_surface_fenced()
 

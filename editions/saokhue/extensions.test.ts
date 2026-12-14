@@ -4,9 +4,9 @@ import { getOverviewStatCards } from '@/pages/overviewStatCards'
 import hiddenSurfaces from './hiddenSurfaces.css?raw'
 import './extensions'
 
-describe('MyIQ composition root', () => {
+describe('Sao Khuê composition root', () => {
   it('adds the company proxy card', () => {
-    expect(getOverviewStatCards().map((c) => c.id)).toContain('myiq-company-proxy')
+    expect(getOverviewStatCards().map((c) => c.id)).toContain('saokhue-company-proxy')
   })
 
   it('suppresses the Overview phone-access card', () => {

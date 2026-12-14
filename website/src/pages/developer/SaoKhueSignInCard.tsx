@@ -14,10 +14,10 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import {
-  myiqLoginApi,
-  type MyIQDeviceSession,
-  type MyIQLoginStatus,
-} from '../../api/myiqLogin'
+  saokhueLoginApi,
+  type SaoKhueDeviceSession,
+  type SaoKhueLoginStatus,
+} from '../../api/saokhueLogin'
 import { clearCachedModels } from '../../providers/adapters/acp'
 import ErrorNotice from '../../components/ErrorNotice'
 import { SettingsField, SettingsInput, SettingsSelect } from '../../components/settings'
@@ -26,8 +26,8 @@ import { fmtDateTime, fmtRelative } from '../../i18n/format'
 import { i18nT } from '../../i18n/t'
 import { copyToClipboard } from '../../utils/clipboard'
 
-export const MYIQ_SIGN_IN_QUERY_KEY = ['myiq-login'] as const
-export const MYIQ_SIGN_IN_ANCHOR = 'myiq-sign-in'
+export const SAOKHUE_SIGN_IN_QUERY_KEY = ['saokhue-login'] as const
+export const SAOKHUE_SIGN_IN_ANCHOR = 'saokhue-sign-in'
 
 type LoginTab = 'sso' | 'device' | 'token' | 'password'
 
@@ -74,7 +74,7 @@ function SignedInView({
   onSwitchAccount,
   onSignedOut,
 }: {
-  status: MyIQLoginStatus
+  status: SaoKhueLoginStatus
   onSwitchAccount: () => void
   onSignedOut: () => void
 }) {
@@ -86,28 +86,28 @@ function SignedInView({
   }, [status.default_model])
 
   const refreshModels = useMutation({
-    mutationFn: () => myiqLoginApi.status(true),
+    mutationFn: () => saokhueLoginApi.status(true),
     onSuccess: (fresh) => {
-      queryClient.setQueryData(MYIQ_SIGN_IN_QUERY_KEY, fresh)
+      queryClient.setQueryData(SAOKHUE_SIGN_IN_QUERY_KEY, fresh)
       clearCachedModels()
       void queryClient.invalidateQueries({ queryKey: ['available-models'] })
     },
   })
 
   const saveModel = useMutation({
-    mutationFn: (nextModel: string) => myiqLoginApi.setModel(nextModel),
+    mutationFn: (nextModel: string) => saokhueLoginApi.setModel(nextModel),
     onSuccess: (fresh) => {
-      queryClient.setQueryData(MYIQ_SIGN_IN_QUERY_KEY, fresh)
+      queryClient.setQueryData(SAOKHUE_SIGN_IN_QUERY_KEY, fresh)
       clearCachedModels()
       void queryClient.invalidateQueries({ queryKey: ['available-models'] })
     },
   })
 
   const logout = useMutation({
-    mutationFn: () => myiqLoginApi.logout(),
+    mutationFn: () => saokhueLoginApi.logout(),
     onSuccess: (fresh) => {
       onSignedOut()
-      queryClient.setQueryData(MYIQ_SIGN_IN_QUERY_KEY, fresh)
+      queryClient.setQueryData(SAOKHUE_SIGN_IN_QUERY_KEY, fresh)
       clearCachedModels()
       void queryClient.resetQueries({ queryKey: ['available-models'] })
     },
@@ -139,7 +139,7 @@ function SignedInView({
       : ''
 
   return (
-    <div data-testid="myiq-sign-in-summary" data-lapsed={lapsed ? 'true' : 'false'}>
+    <div data-testid="saokhue-sign-in-summary" data-lapsed={lapsed ? 'true' : 'false'}>
       <div className="flex flex-wrap items-start gap-3">
         <div
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
@@ -154,7 +154,7 @@ function SignedInView({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-text-strong" data-testid="myiq-sign-in-state">
+          <p className="text-sm font-medium text-text-strong" data-testid="saokhue-sign-in-state">
             {lapsed
               ? i18nT('pages.developer.kiroSignInCard.sign_in_expired')
               : i18nT('pages.developer.kiroSignInCard.signed_in_with', {
@@ -163,7 +163,7 @@ function SignedInView({
           </p>
           <p className="mt-0.5 font-mono text-[12px] text-muted">{status.base_url}</p>
           {expiryLine ? (
-            <p className="mt-1 text-[12px] text-muted" data-testid="myiq-sign-in-expiry">
+            <p className="mt-1 text-[12px] text-muted" data-testid="saokhue-sign-in-expiry">
               {expiryLine}
             </p>
           ) : null}
@@ -214,7 +214,7 @@ function SignedInView({
           primary={lapsed}
           onClick={onSwitchAccount}
           disabled={logout.isPending}
-          data-testid="myiq-sign-in-switch"
+          data-testid="saokhue-sign-in-switch"
         >
           <RefreshCw className="lucide-inline" aria-hidden="true" />
           {lapsed
@@ -225,7 +225,7 @@ function SignedInView({
           type="button"
           onClick={() => refreshModels.mutate()}
           disabled={refreshModels.isPending || logout.isPending}
-          data-testid="myiq-sign-in-refresh"
+          data-testid="saokhue-sign-in-refresh"
         >
           <RefreshCw
             className={`lucide-inline ${refreshModels.isPending ? 'animate-spin' : ''}`}
@@ -238,7 +238,7 @@ function SignedInView({
           danger
           disabled={logout.isPending}
           onClick={() => logout.mutate()}
-          data-testid="myiq-sign-in-logout"
+          data-testid="saokhue-sign-in-logout"
         >
           {logout.isPending ? (
             <Loader2 className="lucide-inline animate-spin" aria-hidden="true" />
@@ -253,7 +253,7 @@ function SignedInView({
         askAgent
         title={i18nT('pages.developer.kiroSignInCard.could_not_sign_out')}
         message={logout.error?.message || null}
-        testId="myiq-sign-in-logout-error"
+        testId="saokhue-sign-in-logout-error"
       />
     </div>
   )
@@ -265,7 +265,7 @@ function SignInForm({
   onCancelReauth,
 }: {
   defaultBaseUrl: string
-  onSuccess: (status: MyIQLoginStatus) => void
+  onSuccess: (status: SaoKhueLoginStatus) => void
   onCancelReauth?: () => void
 }) {
   const [tab, setTab] = useState<LoginTab>('sso')
@@ -273,12 +273,12 @@ function SignInForm({
   const [token, setToken] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [deviceSession, setDeviceSession] = useState<MyIQDeviceSession | null>(null)
+  const [deviceSession, setDeviceSession] = useState<SaoKhueDeviceSession | null>(null)
   const [deviceError, setDeviceError] = useState('')
 
   const ssoMut = useMutation({
     mutationFn: () =>
-      myiqLoginApi.loginSso({
+      saokhueLoginApi.loginSso({
         base_url: baseUrl.trim() || undefined,
         open_browser: true,
       }),
@@ -287,7 +287,7 @@ function SignInForm({
 
   const deviceStartMut = useMutation({
     mutationFn: () =>
-      myiqLoginApi.deviceStart({
+      saokhueLoginApi.deviceStart({
         base_url: baseUrl.trim() || undefined,
       }),
     onSuccess: (session) => {
@@ -306,7 +306,7 @@ function SignInForm({
 
   const tokenMut = useMutation({
     mutationFn: () =>
-      myiqLoginApi.loginToken({
+      saokhueLoginApi.loginToken({
         base_url: baseUrl.trim() || undefined,
         token: token.trim(),
         user_id: username.trim() || undefined,
@@ -320,7 +320,7 @@ function SignInForm({
 
   const passwordMut = useMutation({
     mutationFn: () =>
-      myiqLoginApi.loginPassword({
+      saokhueLoginApi.loginPassword({
         base_url: baseUrl.trim() || undefined,
         username: username.trim(),
         password,
@@ -337,7 +337,7 @@ function SignInForm({
     const intervalMs = Math.max(2000, (deviceSession.interval || 5) * 1000)
     const timer = window.setInterval(async () => {
       try {
-        const res = await myiqLoginApi.devicePoll(deviceSession.login_id)
+        const res = await saokhueLoginApi.devicePoll(deviceSession.login_id)
         if (cancelled) return
         if (res.status === 'authorized') {
           window.clearInterval(timer)
@@ -372,7 +372,7 @@ function SignInForm({
     ''
 
   return (
-    <div className="space-y-3" data-testid="myiq-sign-in-form">
+    <div className="space-y-3" data-testid="saokhue-sign-in-form">
       <div className="flex flex-wrap gap-2">
         <Btn
           type="button"
@@ -382,7 +382,7 @@ function SignInForm({
             setTab('sso')
             setDeviceSession(null)
           }}
-          data-testid="myiq-tab-sso"
+          data-testid="saokhue-tab-sso"
         >
           <Building2 className="lucide-inline" aria-hidden="true" />
           {i18nT('components.kasLogin.continue_with_company_sso')}
@@ -392,7 +392,7 @@ function SignInForm({
           primary={tab === 'device'}
           disabled={busy}
           onClick={() => setTab('device')}
-          data-testid="myiq-tab-device"
+          data-testid="saokhue-tab-device"
         >
           <Link2 className="lucide-inline" aria-hidden="true" />
           {i18nT('components.kasLogin.loopback_use_code')}
@@ -405,7 +405,7 @@ function SignInForm({
             setTab('token')
             setDeviceSession(null)
           }}
-          data-testid="myiq-tab-token"
+          data-testid="saokhue-tab-token"
         >
           <KeyRound className="lucide-inline" aria-hidden="true" />
           {i18nT('pages.webhooksPage.token')}
@@ -418,7 +418,7 @@ function SignInForm({
             setTab('password')
             setDeviceSession(null)
           }}
-          data-testid="myiq-tab-password"
+          data-testid="saokhue-tab-password"
         >
           {i18nT('pages.hooksPage.user')}
         </Btn>
@@ -437,7 +437,7 @@ function SignInForm({
             primary
             disabled={busy}
             onClick={() => ssoMut.mutate()}
-            data-testid="myiq-submit-sso"
+            data-testid="saokhue-submit-sso"
           >
             {ssoMut.isPending ? (
               <Loader2 className="lucide-inline animate-spin" aria-hidden="true" />
@@ -459,7 +459,7 @@ function SignInForm({
               primary
               disabled={busy}
               onClick={() => deviceStartMut.mutate()}
-              data-testid="myiq-submit-device"
+              data-testid="saokhue-submit-device"
             >
               {deviceStartMut.isPending ? (
                 <Loader2 className="lucide-inline animate-spin" aria-hidden="true" />
@@ -471,7 +471,7 @@ function SignInForm({
           ) : (
             <div
               className="space-y-3 rounded-lg border border-border bg-bg-elevated p-3"
-              data-testid="myiq-device-waiting"
+              data-testid="saokhue-device-waiting"
             >
               <div>
                 <p className="text-[12px] font-medium text-text">
@@ -488,7 +488,7 @@ function SignInForm({
                 <div className="mt-1 rounded-lg border border-accent/60 bg-accent-subtle/40 px-4 py-2.5 text-center">
                   <span
                     className="font-mono text-xl font-bold tracking-[0.2em] text-text-strong"
-                    data-testid="myiq-device-user-code"
+                    data-testid="saokhue-device-user-code"
                   >
                     {deviceSession.user_code}
                   </span>
@@ -521,7 +521,7 @@ function SignInForm({
             primary
             disabled={busy || !token.trim()}
             onClick={() => tokenMut.mutate()}
-            data-testid="myiq-submit-token"
+            data-testid="saokhue-submit-token"
           >
             {tokenMut.isPending ? (
               <Loader2 className="lucide-inline animate-spin" aria-hidden="true" />
@@ -551,7 +551,7 @@ function SignInForm({
             primary
             disabled={busy || !username.trim() || !password}
             onClick={() => passwordMut.mutate()}
-            data-testid="myiq-submit-password"
+            data-testid="saokhue-submit-password"
           >
             {passwordMut.isPending ? (
               <Loader2 className="lucide-inline animate-spin" aria-hidden="true" />
@@ -564,7 +564,7 @@ function SignInForm({
       <ErrorNotice
         title={i18nT('components.kasLogin.sign_in_failed')}
         message={activeError || null}
-        testId="myiq-sign-in-error"
+        testId="saokhue-sign-in-error"
       />
 
       {onCancelReauth && (
@@ -573,7 +573,7 @@ function SignInForm({
           onClick={onCancelReauth}
           disabled={busy}
           className="mt-2 cursor-pointer text-[13px] text-muted underline-offset-2 hover:text-text hover:underline focus-ring disabled:cursor-not-allowed disabled:opacity-40"
-          data-testid="myiq-sign-in-keep-current"
+          data-testid="saokhue-sign-in-keep-current"
         >
           {i18nT('pages.developer.kiroSignInCard.keep_current_sign_in')}
         </button>
@@ -582,21 +582,21 @@ function SignInForm({
   )
 }
 
-export function MyIQSignInCard({ compact = false }: { compact?: boolean } = {}) {
+export function SaoKhueSignInCard({ compact = false }: { compact?: boolean } = {}) {
   const queryClient = useQueryClient()
   const title = i18nT('pages.developer.kiroSignInCard.title')
   const [reauthMode, setReauthMode] = useState(false)
   const [signedOutNote, setSignedOutNote] = useState(false)
 
   const { data: status, isPending, error } = useQuery({
-    queryKey: MYIQ_SIGN_IN_QUERY_KEY,
-    queryFn: () => myiqLoginApi.status(),
+    queryKey: SAOKHUE_SIGN_IN_QUERY_KEY,
+    queryFn: () => saokhueLoginApi.status(),
   })
 
-  const handleSuccess = (nextStatus: MyIQLoginStatus) => {
+  const handleSuccess = (nextStatus: SaoKhueLoginStatus) => {
     setReauthMode(false)
     setSignedOutNote(false)
-    queryClient.setQueryData(MYIQ_SIGN_IN_QUERY_KEY, nextStatus)
+    queryClient.setQueryData(SAOKHUE_SIGN_IN_QUERY_KEY, nextStatus)
     clearCachedModels()
     void queryClient.invalidateQueries({ queryKey: ['available-models'] })
     void queryClient.invalidateQueries({ queryKey: ['kiroPrerequisite'] })
@@ -608,7 +608,7 @@ export function MyIQSignInCard({ compact = false }: { compact?: boolean } = {}) 
         <p
           className="mb-3 text-[12px] text-muted"
           role="status"
-          data-testid="myiq-sign-in-takes-effect"
+          data-testid="saokhue-sign-in-takes-effect"
         >
           {i18nT('pages.developer.kiroSignInCard.takes_effect_next_process')}
         </p>
@@ -616,7 +616,7 @@ export function MyIQSignInCard({ compact = false }: { compact?: boolean } = {}) 
       {isPending ? (
         <p
           className="flex items-center gap-2 text-[13px] text-muted"
-          data-testid="myiq-sign-in-pending"
+          data-testid="saokhue-sign-in-pending"
         >
           <Loader2 className="lucide-inline animate-spin" aria-hidden="true" />
           {i18nT('pages.developer.kiroSignInCard.checking')}
@@ -647,9 +647,9 @@ export function MyIQSignInCard({ compact = false }: { compact?: boolean } = {}) 
       <section
         aria-label={title}
         className="border-t border-border pt-3"
-        data-setting-key={MYIQ_SIGN_IN_ANCHOR}
-        data-setting-id={MYIQ_SIGN_IN_ANCHOR}
-        data-testid="myiq-sign-in-card"
+        data-setting-key={SAOKHUE_SIGN_IN_ANCHOR}
+        data-setting-id={SAOKHUE_SIGN_IN_ANCHOR}
+        data-testid="saokhue-sign-in-card"
       >
         <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-text-strong">
           <KeyRound className="lucide-inline" aria-hidden="true" />
@@ -662,9 +662,9 @@ export function MyIQSignInCard({ compact = false }: { compact?: boolean } = {}) 
 
   return (
     <Card
-      data-setting-key={MYIQ_SIGN_IN_ANCHOR}
-      data-setting-id={MYIQ_SIGN_IN_ANCHOR}
-      data-testid="myiq-sign-in-card"
+      data-setting-key={SAOKHUE_SIGN_IN_ANCHOR}
+      data-setting-id={SAOKHUE_SIGN_IN_ANCHOR}
+      data-testid="saokhue-sign-in-card"
     >
       <CardTitle>
         <KeyRound className="lucide-inline" aria-hidden="true" />

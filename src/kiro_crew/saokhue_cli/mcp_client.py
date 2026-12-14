@@ -1,6 +1,6 @@
-"""The stdio MCP client ``myiq-cli`` mounts an agent's MCP servers with.
+"""The stdio MCP client ``saokhue-cli`` mounts an agent's MCP servers with.
 
-An owner of :mod:`kiro_crew.acp.myiq_server`; it never imports that facade.
+An owner of :mod:`kiro_crew.acp.saokhue_server`; it never imports that facade.
 """
 
 from __future__ import annotations
@@ -14,14 +14,14 @@ import re
 from collections.abc import Container
 from typing import Any
 
-from kiro_crew.myiq_cli.base import (
+from kiro_crew.saokhue_cli.base import (
     MCP_CALL_TIMEOUT_SECS,
     MCP_CONNECT_TIMEOUT_SECS,
     SERVER_NAME,
     SERVER_VERSION,
 )
 
-logger = logging.getLogger("kiro_crew.acp.myiq_server")
+logger = logging.getLogger("kiro_crew.acp.saokhue_server")
 
 #: Longest function name the Chat Completions ``tools`` array accepts.
 MAX_FUNCTION_NAME_LEN = 64

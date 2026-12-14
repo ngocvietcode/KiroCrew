@@ -42,7 +42,7 @@ def export_for_children(
     target = os.environ if env is None else env
     is_windows = sys.platform == "win32" if windows is None else windows
     try:
-        from kiro_crew.acp.myiq_server import ensure_system_ca_bundle
+        from kiro_crew.acp.saokhue_server import ensure_system_ca_bundle
 
         # A scratch mapping: which variables are set is decided here, not there.
         bundle = ensure_system_ca_bundle({})

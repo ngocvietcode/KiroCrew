@@ -1,6 +1,6 @@
-"""The ``myiq-cli`` terminal commands: login, logout, status and models.
+"""The ``saokhue-cli`` terminal commands: login, logout, status and models.
 
-An owner of :mod:`kiro_crew.acp.myiq_server`; it never imports that facade.
+An owner of :mod:`kiro_crew.acp.saokhue_server`; it never imports that facade.
 """
 
 from __future__ import annotations
@@ -14,36 +14,36 @@ import time
 import urllib.parse
 import urllib.request
 
-from kiro_crew.myiq_cli.auth import (
+from kiro_crew.saokhue_cli.auth import (
     _decode_jwt_claims,
     _normalize_base_url,
     _probe_user_and_models_sync,
-    clear_myiq_user_auth,
-    load_myiq_user_auth,
+    clear_saokhue_user_auth,
+    load_saokhue_user_auth,
     login_with_browser_sso,
     login_with_device_code,
     login_with_password,
     login_with_token,
-    resolve_myiq_settings,
+    resolve_saokhue_settings,
 )
-from kiro_crew.myiq_cli.base import (
-    DEFAULT_MYIQ_BASE_URL,
+from kiro_crew.saokhue_cli.base import (
     DEFAULT_OIDC_AUTHORIZE_URL,
     DEFAULT_OIDC_CLIENT_ID,
     DEFAULT_OIDC_DEVICE_AUTH_URL,
     DEFAULT_OIDC_REVOKE_URL,
-    myiq_auth_path,
+    DEFAULT_SAOKHUE_BASE_URL,
+    saokhue_auth_path,
 )
-from kiro_crew.myiq_cli.tls import _urlopen_resilient
+from kiro_crew.saokhue_cli.tls import _urlopen_resilient
 
 
 def _cli_login(args: argparse.Namespace) -> int:
-    existing = load_myiq_user_auth(auto_refresh=False)
+    existing = load_saokhue_user_auth(auto_refresh=False)
     default_url = (
         args.url
-        or os.environ.get("MYIQ_BASE_URL")
+        or os.environ.get("SAOKHUE_BASE_URL")
         or str(existing.get("base_url") or "")
-        or f"{DEFAULT_MYIQ_BASE_URL}/v1"
+        or f"{DEFAULT_SAOKHUE_BASE_URL}/v1"
     )
     use_device_flow = bool(getattr(args, "use_device_flow", False))
     device_auth_url = str(getattr(args, "device_auth_url", "") or "")
@@ -57,7 +57,7 @@ def _cli_login(args: argparse.Namespace) -> int:
             base_url = default_url
         else:
             try:
-                entered = input(f"MyIQ Server URL [{default_url}]: ").strip()
+                entered = input(f"Sao Khuê Server URL [{default_url}]: ").strip()
             except EOFError:
                 entered = ""
             base_url = entered or default_url
@@ -74,7 +74,7 @@ def _cli_login(args: argparse.Namespace) -> int:
         elif args.token:
             method = "token"
         else:
-            print("\nSelect MyIQ sign-in method:", flush=True)
+            print("\nSelect Sao Khuê sign-in method:", flush=True)
             print(
                 f"  [1] Browser OAuth2 / SSO (PKCE -> {DEFAULT_OIDC_AUTHORIZE_URL}, client_id={DEFAULT_OIDC_CLIENT_ID})",
                 flush=True,
@@ -83,7 +83,7 @@ def _cli_login(args: argparse.Namespace) -> int:
                 f"  [2] Device Code Flow ({DEFAULT_OIDC_DEVICE_AUTH_URL}, client_id={DEFAULT_OIDC_CLIENT_ID})",
                 flush=True,
             )
-            print("  [3] Username & Password (POST /login on MyIQ server)", flush=True)
+            print("  [3] Username & Password (POST /login on Sao Khuê server)", flush=True)
             print("  [4] Personal Access Token / Virtual Key (paste user token)", flush=True)
             try:
                 choice = input("Choice [1]: ").strip() or "1"
@@ -159,10 +159,10 @@ def _cli_login(args: argparse.Namespace) -> int:
         print(f"Sign-in failed: {exc}", file=sys.stderr)
         return 1
 
-    auth_file = myiq_auth_path()
+    auth_file = saokhue_auth_path()
     models = record.get("models") or []
     print(
-        f"\nSigned in to MyIQ ({record.get('base_url')}/v1) as {record.get('user_id') or 'user'}!"
+        f"\nSigned in to Sao Khuê ({record.get('base_url')}/v1) as {record.get('user_id') or 'user'}!"
     )
     print(f"  Method:      {record.get('auth_method')}")
     if record.get("client_id"):
@@ -178,7 +178,7 @@ def _cli_login(args: argparse.Namespace) -> int:
 
 
 def _cli_logout() -> int:
-    auth = load_myiq_user_auth(auto_refresh=False)
+    auth = load_saokhue_user_auth(auto_refresh=False)
     if auth:
         revoke_url = str(auth.get("revoke_url") or DEFAULT_OIDC_REVOKE_URL).strip()
         client_id = str(auth.get("client_id") or DEFAULT_OIDC_CLIENT_ID).strip()
@@ -195,23 +195,23 @@ def _cli_logout() -> int:
                 )
                 with _urlopen_resilient(req, timeout=5.0):
                     pass
-    path = myiq_auth_path()
-    if clear_myiq_user_auth():
-        print(f"Signed out of MyIQ (removed {path}).")
+    path = saokhue_auth_path()
+    if clear_saokhue_user_auth():
+        print(f"Signed out of Sao Khuê (removed {path}).")
     else:
         print(f"Already signed out (no credential file at {path}).")
     return 0
 
 
 def _cli_status() -> int:
-    auth = load_myiq_user_auth()
-    path = myiq_auth_path()
+    auth = load_saokhue_user_auth()
+    path = saokhue_auth_path()
     if not auth or not auth.get("access_token"):
         print("Status: NOT SIGNED IN")
-        print(f"Run `myiq-cli login` to sign in (credentials stored at {path}).")
+        print(f"Run `saokhue-cli login` to sign in (credentials stored at {path}).")
         return 1
 
-    base_url = str(auth.get("base_url") or DEFAULT_MYIQ_BASE_URL)
+    base_url = str(auth.get("base_url") or DEFAULT_SAOKHUE_BASE_URL)
     user_id = str(auth.get("user_id") or "user")
     email = str(auth.get("email") or "")
     method = str(auth.get("auth_method") or "unknown")
@@ -259,9 +259,9 @@ def _cli_status() -> int:
 
 
 def _cli_models() -> int:
-    base_url, token, default_model, _ = resolve_myiq_settings()
+    base_url, token, default_model, _ = resolve_saokhue_settings()
     if not token:
-        print("Not signed in. Run `myiq-cli login` first.", file=sys.stderr)
+        print("Not signed in. Run `saokhue-cli login` first.", file=sys.stderr)
         return 1
     try:
         models, _, _ = _probe_user_and_models_sync(base_url, token, timeout_secs=10.0)

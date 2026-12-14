@@ -1,7 +1,7 @@
 {
-  "name": "MyIQ",
-  "short_name": "MyIQ",
-  "description": "MyIQ — VPBank AI Agent Dashboard",
+  "name": "Sao Khuê",
+  "short_name": "Sao Khuê",
+  "description": "Sao Khuê — VPBank AI Agent Dashboard",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b1410",
@@ -17,7 +17,7 @@
     "params": { "title": "title", "text": "text", "url": "url" }
   },
   "screenshots": [
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "wide", "label": "MyIQ Dashboard" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "label": "MyIQ Dashboard" }
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "form_factor": "wide", "label": "Sao Khuê Dashboard" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "label": "Sao Khuê Dashboard" }
   ]
 }

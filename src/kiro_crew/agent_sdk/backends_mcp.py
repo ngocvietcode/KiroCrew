@@ -27,9 +27,9 @@ from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_KAS,
     ACP_BACKEND_KIRO,
     ACP_BACKEND_MIMOCODE,
-    ACP_BACKEND_MYIQ,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
+    ACP_BACKEND_SAOKHUE,
     ACP_BACKEND_STRANDS,
 )
 
@@ -234,7 +234,7 @@ ACP_BACKENDS_USER_LEVEL_AGENT_SPECS_ONLY = frozenset({ACP_BACKEND_KAS})
 # harness that reads the file's grants itself must join. Such a host also reads a
 # checkout's spec for the agent with its ``mcpServers`` and ``hooks``, so a start on a
 # member is refused on one that declares either (``acp.project_agent_commands``).
-ACP_BACKENDS_SPEC_FILE_GRANTS = frozenset({ACP_BACKEND_KIRO, ACP_BACKEND_MYIQ})
+ACP_BACKENDS_SPEC_FILE_GRANTS = frozenset({ACP_BACKEND_KIRO, ACP_BACKEND_SAOKHUE})
 
 
 def overlay_project_scope(backend: str, work_dir: Any) -> dict[str, Any]:
@@ -324,13 +324,13 @@ def overlay_project_scope(backend: str, work_dir: Any) -> dict[str, Any]:
 # via ``_meta.kiro.customAgents``, ``test/fixtures/acp_frames/kas/client-meta-settings-live.jsonl``
 # (same run: the projected probe server's tool ran off the empty array). In each
 # the model called ``@probe/probe_codeword`` and it returned ``tangerine-42``.
-# MyIQ is the third member: ``acp/myiq_server.py`` resolves ``--agent`` and mounts the
+# Sao Khuê is the third member: ``acp/saokhue_server.py`` resolves ``--agent`` and mounts the
 # spec's ``mcpServers`` itself, and its array carries only member mounts.
 #
 # The harness card reads this set too, as a channel for its Crew-tools line
 # (``backend_cards``): a host that mounts Crew's spec itself has Crew's tools.
 ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE = frozenset(
-    {ACP_BACKEND_KIRO, ACP_BACKEND_KAS, ACP_BACKEND_MYIQ}
+    {ACP_BACKEND_KIRO, ACP_BACKEND_KAS, ACP_BACKEND_SAOKHUE}
 )
 
 #: Backends whose harness runs some of its own tools without a permission request
@@ -459,7 +459,7 @@ ACP_BACKENDS_HONOR_ZERO_TOOL_BAN = (
         {
             ACP_BACKEND_KIRO,
             ACP_BACKEND_KAS,
-            ACP_BACKEND_MYIQ,
+            ACP_BACKEND_SAOKHUE,
             ACP_BACKEND_CLAUDE,
             ACP_BACKEND_OPENCODE,
             ACP_BACKEND_GOOSE,

@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# Build the MyIQ desktop app: the stock pipeline plus this fork's dashboard edition.
+# Build the Sao Khuê desktop app: the stock pipeline plus this fork's dashboard edition.
 #
-# The fork's dashboard additions live in editions/myiq/ and are composed into
+# The fork's dashboard additions live in editions/saokhue/ and are composed into
 # the SPA through the core's extension seams (website/docs/extension-seams.md), so
 # no core frontend file carries fork code. This wrapper:
 #
-#   1. links editions/myiq/node_modules to website/node_modules (bare imports),
+#   1. links editions/saokhue/node_modules to website/node_modules (bare imports),
 #   2. builds the dashboard WITH the edition (KIROCREW_EDITION_DIR +
 #      KIROCREW_ALLOW_EDITION=1) after typechecking it against the core sources,
 #   3. runs packaging/build-desktop.sh with SKIP_FRONTEND=1 for everything else,
 #   4. moves a repo-root .venv aside for the build and puts it back afterwards
 #      (find-bin.js otherwise resolves the dev venv instead of the bundled launcher),
 #   5. puts this edition's icons and product name into the shell for the length
-#      of the build (editions/myiq/desktop/brand.mjs) and takes them out again
+#      of the build (editions/saokhue/desktop/brand.mjs) and takes them out again
 #      on exit, so the sources stay as upstream ships them,
-#   6. bakes editions/myiq/desktop/externally-managed.json into the app as its
+#   6. bakes editions/saokhue/desktop/externally-managed.json into the app as its
 #      EXTERNALLY-MANAGED marker: a bare marker turns the app's own updater off
 #      (no feed is contacted, no update is offered) and About says VPBank ships
 #      updates. Set KIROCREW_MANAGED_INSTALL_MARKER yourself to override it.
 #
 # Usage (every build-desktop.sh variable passes through):
-#   bash packaging/build-myiq.sh
-#   WIN_DIR_ONLY=1 bash packaging/build-myiq.sh      # Windows: only dist/win-unpacked
-#   SKIP_FRONTEND=1 bash packaging/build-myiq.sh     # reuse an edition-built website/dist
-#   SKIP_NPM_CI=1 bash packaging/build-myiq.sh       # keep website/node_modules as is
-#   EDITION_TESTS=1 bash packaging/build-myiq.sh     # also run the edition's vitest suite
+#   bash packaging/build-saokhue.sh
+#   WIN_DIR_ONLY=1 bash packaging/build-saokhue.sh      # Windows: only dist/win-unpacked
+#   SKIP_FRONTEND=1 bash packaging/build-saokhue.sh     # reuse an edition-built website/dist
+#   SKIP_NPM_CI=1 bash packaging/build-saokhue.sh       # keep website/node_modules as is
+#   EDITION_TESTS=1 bash packaging/build-saokhue.sh     # also run the edition's vitest suite
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-EDITION="$ROOT/editions/myiq"
+EDITION="$ROOT/editions/saokhue"
 WEBSITE="$ROOT/website"
 
 log() { printf '\n\033[1;36m▶ %s\033[0m\n' "$*"; }
@@ -67,17 +67,17 @@ trap on_exit EXIT
 
 # A run that was killed leaves its branding in the tree; take it out first.
 restore_brand
-log "Applying the MyIQ icons and product name (restored on exit)"
+log "Applying the Sao Khuê icons and product name (restored on exit)"
 node "$EDITION/desktop/brand.mjs" apply
 
 if [ -d "$ROOT/.venv" ]; then
-  VENV_ASIDE="$ROOT/.venv.myiq-build-aside"
+  VENV_ASIDE="$ROOT/.venv.saokhue-build-aside"
   log "Moving .venv aside for the build (restored on exit)"
   mv "$ROOT/.venv" "$VENV_ASIDE"
 fi
 
 if [ "${SKIP_FRONTEND:-0}" != "1" ]; then
-  log "Building the dashboard with the MyIQ edition…"
+  log "Building the dashboard with the Sao Khuê edition…"
   (
     cd "$WEBSITE"
     if [ "${SKIP_NPM_CI:-0}" != "1" ] || [ ! -d node_modules ]; then

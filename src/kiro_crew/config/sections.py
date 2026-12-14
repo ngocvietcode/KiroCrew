@@ -431,14 +431,14 @@ from kiro_crew.config.sections_limits import (  # noqa: F401
     parse_autocompact_pct,
     read_warm_task_brief_away_minutes,
 )
-from kiro_crew.config.sections_myiq import (  # noqa: F401
-    MyIQConfig,
-    build_myiq_config,
-)
 from kiro_crew.config.sections_network import (  # noqa: F401
     NetworkConfig,
     build_network_config,
     proxy_password_is_plaintext,
+)
+from kiro_crew.config.sections_saokhue import (  # noqa: F401
+    SaokhueConfig,
+    build_saokhue_config,
 )
 from kiro_crew.config.sections_session import (  # noqa: F401
     BOT_MAX_WORKERS_CONDUCTING,
@@ -633,7 +633,7 @@ _OWNERS = (
     "kiro_crew.config.sections_decisions",
     "kiro_crew.config.sections_telemetry",
     "kiro_crew.config.sections_network",
-    "kiro_crew.config.sections_myiq",
+    "kiro_crew.config.sections_saokhue",
 )
 for _owner in _OWNERS:
     _importlib.import_module(_owner)

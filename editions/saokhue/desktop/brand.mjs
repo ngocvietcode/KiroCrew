@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * MyIQ branding for the desktop build, applied for the length of one build.
+ * Sao Khuê branding for the desktop build, applied for the length of one build.
  *
  * The Electron shell and the icon files in this repository stay as upstream
- * ships them. packaging/build-myiq.sh runs `apply` before it builds and
+ * ships them. packaging/build-saokhue.sh runs `apply` before it builds and
  * `restore` when it exits:
  *
- *   node editions/myiq/desktop/brand.mjs apply
- *   node editions/myiq/desktop/brand.mjs restore
+ *   node editions/saokhue/desktop/brand.mjs apply
+ *   node editions/saokhue/desktop/brand.mjs restore
  *
  * `apply` does two things, and keeps the original of every file it changes
- * under editions/myiq/.brand-backup so `restore` can put it back:
+ * under editions/saokhue/.brand-backup so `restore` can put it back:
  *
  *   1. copies each file under ./assets over the file at the same path from the
  *      repository root (icons and logos);
@@ -41,7 +41,7 @@ const SKIPPED_FILES = new Set(['website/electron/linux-desktop-integration.js'])
 
 // Keep in step with PRODUCT_NAME in website/src/brand.ts (this script runs before
 // the TypeScript sources are built, so it cannot import it).
-const REPLACEMENTS = [['Kiro Crew', 'MyIQ']]
+const REPLACEMENTS = [['Kiro Crew', 'Sao Khuê']]
 
 function brandText(text) {
   let out = text

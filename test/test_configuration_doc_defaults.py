@@ -78,7 +78,7 @@ SECTION_CLASS: dict[str, str] = {
     "power": "PowerConfig",
     "tunnel": "TunnelConfig",
     "network": "NetworkConfig",
-    "myiq": "MyIQConfig",
+    "saokhue": "SaokhueConfig",
     "heartbeat": "HeartbeatConfig",
     "monitoring": "MonitoringConfig",
     "app_updates": "AppUpdatesConfig",

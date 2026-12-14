@@ -6,7 +6,7 @@
  */
 import { i18next } from '@/i18n'
 
-export const NS = 'myiqCompanyProxy'
+export const NS = 'saokhueCompanyProxy'
 
 const en = {
   card_label: 'Company proxy',

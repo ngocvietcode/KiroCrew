@@ -1,6 +1,6 @@
-"""One model turn of ``myiq-cli``: the session state and the Chat Completions stream.
+"""One model turn of ``saokhue-cli``: the session state and the Chat Completions stream.
 
-An owner of :mod:`kiro_crew.acp.myiq_server`; it never imports that facade.
+An owner of :mod:`kiro_crew.acp.saokhue_server`; it never imports that facade.
 """
 
 from __future__ import annotations
@@ -17,22 +17,22 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from kiro_crew.http_proxy import resolve_proxy
-from kiro_crew.myiq_cli.auth import (
+from kiro_crew.saokhue_cli.auth import (
     _is_likely_chat_model,
     _persist_preferred_model,
-    _select_valid_myiq_model,
-    load_myiq_user_auth,
-    resolve_myiq_settings,
+    _select_valid_saokhue_model,
+    load_saokhue_user_auth,
+    resolve_saokhue_settings,
 )
-from kiro_crew.myiq_cli.base import (
+from kiro_crew.saokhue_cli.base import (
     DEFAULT_FALLBACK_MODEL,
     METHOD_SESSION_UPDATE,
     UPDATE_AGENT_MESSAGE_CHUNK,
     UPDATE_AGENT_THOUGHT_CHUNK,
     aiohttp,
 )
-from kiro_crew.myiq_cli.mcp_client import StdioMcpClient
-from kiro_crew.myiq_cli.tls import (
+from kiro_crew.saokhue_cli.mcp_client import StdioMcpClient
+from kiro_crew.saokhue_cli.tls import (
     _aiohttp_ssl,
     _is_ssl_cert_error,
     _urlopen_resilient,
@@ -40,13 +40,13 @@ from kiro_crew.myiq_cli.tls import (
 )
 
 if TYPE_CHECKING:
-    from kiro_crew.acp.myiq_server import MyIQAcpServer
+    from kiro_crew.acp.saokhue_server import SaokhueAcpServer
 
-logger = logging.getLogger("kiro_crew.acp.myiq_server")
+logger = logging.getLogger("kiro_crew.acp.saokhue_server")
 
 
 @dataclass
-class MyIQSession:
+class SaokhueSession:
     session_id: str
     cwd: str
     agent_name: str
@@ -107,8 +107,8 @@ def close_unanswered_tool_calls(messages: list[dict[str, Any]]) -> bool:
     return changed
 
 
-class MyIQHttpError(RuntimeError):
-    """An error status the MyIQ endpoint answered a chat request with."""
+class SaokhueHttpError(RuntimeError):
+    """An error status the Sao Khuê endpoint answered a chat request with."""
 
     def __init__(self, message: str, *, status: int, body: str) -> None:
         super().__init__(message)
@@ -136,7 +136,7 @@ def _model_unavailable(exc: BaseException) -> bool:
     fail the same way on every model, and trying the next one would only move the
     session off the model the user chose.
     """
-    if not isinstance(exc, MyIQHttpError):
+    if not isinstance(exc, SaokhueHttpError):
         return False
     if exc.status == 404:
         return True
@@ -173,7 +173,7 @@ def _extract_usage_fields(
     prev_cache_write: int = 0,
     prev_cost: float = 0.0,
 ) -> tuple[int, int, int, int, float]:
-    """Extract ``(input_tokens, output_tokens, cache_read, cache_write, cost_usd)`` from an OpenAI/MyIQ payload."""
+    """Extract ``(input_tokens, output_tokens, cache_read, cache_write, cost_usd)`` from an OpenAI/Sao Khuê payload."""
     in_tok = prev_in
     out_tok = prev_out
     cache_read = prev_cache_read
@@ -182,7 +182,7 @@ def _extract_usage_fields(
 
     usage = chunk_or_data.get("usage")
     if not isinstance(usage, dict):
-        x_meta = chunk_or_data.get("x_myiq") or chunk_or_data.get("_hidden_params")
+        x_meta = chunk_or_data.get("x_saokhue") or chunk_or_data.get("_hidden_params")
         if isinstance(x_meta, dict) and isinstance(x_meta.get("usage"), dict):
             usage = x_meta["usage"]
 
@@ -237,20 +237,20 @@ def _extract_usage_fields(
     return in_tok, out_tok, cache_read, cache_write, cost_usd
 
 
-async def _stream_myiq_turn(
-    self: MyIQAcpServer,
-    session: MyIQSession,
+async def _stream_saokhue_turn(
+    self: SaokhueAcpServer,
+    session: SaokhueSession,
     openai_messages: list[dict[str, Any]],
     tools: list[dict[str, Any]],
 ) -> tuple[str, list[dict[str, Any]], int, int]:
-    """Stream one Chat Completions call from MyIQ and emit ACP text/thought chunks."""
-    base_url, api_key, env_model, timeout_secs = resolve_myiq_settings()
-    user_auth = load_myiq_user_auth()
+    """Stream one Chat Completions call from Sao Khuê and emit ACP text/thought chunks."""
+    base_url, api_key, env_model, timeout_secs = resolve_saokhue_settings()
+    user_auth = load_saokhue_user_auth()
     user_id = str(user_auth.get("user_id") or "").strip()
-    if not api_key and os.environ.get("MYIQ_REQUIRE_LOGIN") == "1":
+    if not api_key and os.environ.get("SAOKHUE_REQUIRE_LOGIN") == "1":
         raise RuntimeError(
-            "Not signed in to MyIQ. Sign in from Settings > Agent Harness "
-            "or run `myiq-cli login` in your terminal, then start a new chat."
+            "Not signed in to Sao Khuê. Sign in from Settings > Agent Harness "
+            "or run `saokhue-cli login` in your terminal, then start a new chat."
         )
 
     real_avail = [
@@ -259,11 +259,11 @@ async def _stream_myiq_turn(
         if isinstance(m, str) and m.strip() and m.strip() not in ("auto", DEFAULT_FALLBACK_MODEL)
     ]
     if not real_avail:
-        fetched = await self._fetch_myiq_models(base_url, api_key)
+        fetched = await self._fetch_saokhue_models(base_url, api_key)
         if fetched:
             session.available_models = fetched
             session.models_listed = True
-    session.model = _select_valid_myiq_model(session.model, session.available_models, env_model)
+    session.model = _select_valid_saokhue_model(session.model, session.available_models, env_model)
 
     candidate_models: list[str] = []
     for cand in (
@@ -324,7 +324,7 @@ async def _stream_myiq_turn(
                 else:
                     payload.pop("stream_options", None)
                 try:
-                    res = await self._stream_myiq_turn_urllib(
+                    res = await self._stream_saokhue_turn_urllib(
                         session=session,
                         url=url,
                         headers=headers,
@@ -339,7 +339,7 @@ async def _stream_myiq_turn(
                     return res
                 except Exception as exc:
                     last_urllib_err = exc
-                    if "Not signed in to MyIQ" in str(exc):
+                    if "Not signed in to Sao Khuê" in str(exc):
                         raise
                     if include_stream_opts and "stream_options" in str(exc).lower():
                         continue
@@ -347,7 +347,7 @@ async def _stream_myiq_turn(
             if last_urllib_err is not None and not _model_unavailable(last_urllib_err):
                 raise last_urllib_err
             logger.warning(
-                "MyIQ model %r failed (%s); trying next candidate if available",
+                "Sao Khuê model %r failed (%s); trying next candidate if available",
                 cand_model,
                 last_urllib_err,
             )
@@ -382,9 +382,9 @@ async def _stream_myiq_turn(
                         if resp.status in (401, 403):
                             err_body = await resp.text()
                             raise RuntimeError(
-                                "Not signed in to MyIQ (HTTP "
+                                "Not signed in to Sao Khuê (HTTP "
                                 f"{resp.status}). Sign in from Settings > Agent Harness "
-                                f"or run `myiq-cli login` in your terminal, then start a new chat. Details: {err_body[:300]}"
+                                f"or run `saokhue-cli login` in your terminal, then start a new chat. Details: {err_body[:300]}"
                             )
                         if resp.status >= 400:
                             err_body = await resp.text()
@@ -398,8 +398,8 @@ async def _stream_myiq_turn(
                                 async with http.post(url, **post_kwargs) as resp2:
                                     if resp2.status >= 400:
                                         err_body2 = await resp2.text()
-                                        raise MyIQHttpError(
-                                            f"MyIQ status={resp2.status} from {url} (model={cand_model!r}): "
+                                        raise SaokhueHttpError(
+                                            f"Sao Khuê status={resp2.status} from {url} (model={cand_model!r}): "
                                             f"{err_body2[:500]}",
                                             status=resp2.status,
                                             body=err_body2,
@@ -500,8 +500,8 @@ async def _stream_myiq_turn(
                                                     )
                                 succeeded = True
                                 break
-                            raise MyIQHttpError(
-                                f"MyIQ status={resp.status} from {url} (model={cand_model!r}): "
+                            raise SaokhueHttpError(
+                                f"Sao Khuê status={resp.status} from {url} (model={cand_model!r}): "
                                 f"{err_body[:500]}",
                                 status=resp.status,
                                 body=err_body,
@@ -658,7 +658,7 @@ async def _stream_myiq_turn(
                     # Another model would meet the same certificate.
                     _warn_untrusted_certificate(exc, url)
                     raise
-                if "Not signed in to MyIQ" in str(exc):
+                if "Not signed in to Sao Khuê" in str(exc):
                     raise
                 if not _model_unavailable(exc):
                     raise
@@ -670,7 +670,7 @@ async def _stream_myiq_turn(
                 _persist_preferred_model(cand_model)
             break
         logger.warning(
-            "MyIQ model %r failed (%s); trying next candidate if available",
+            "Sao Khuê model %r failed (%s); trying next candidate if available",
             cand_model,
             last_model_err,
         )
@@ -703,10 +703,10 @@ async def _stream_myiq_turn(
     )
 
 
-async def _stream_myiq_turn_urllib(
-    self: MyIQAcpServer,
+async def _stream_saokhue_turn_urllib(
+    self: SaokhueAcpServer,
     *,
-    session: MyIQSession,
+    session: SaokhueSession,
     url: str,
     headers: dict[str, str],
     payload: dict[str, Any],
@@ -744,13 +744,13 @@ async def _stream_myiq_turn_urllib(
                 err_body = str(exc)
             if exc.code in (401, 403):
                 err_obj = RuntimeError(
-                    "Not signed in to MyIQ (HTTP "
+                    "Not signed in to Sao Khuê (HTTP "
                     f"{exc.code}). Sign in from Settings > Agent Harness "
-                    f"or run `myiq-cli login` in your terminal, then start a new chat. Details: {err_body[:300]}"
+                    f"or run `saokhue-cli login` in your terminal, then start a new chat. Details: {err_body[:300]}"
                 )
             else:
-                err_obj = MyIQHttpError(
-                    f"MyIQ status={exc.code} from {url} (model={payload.get('model')!r}): "
+                err_obj = SaokhueHttpError(
+                    f"Sao Khuê status={exc.code} from {url} (model={payload.get('model')!r}): "
                     f"{err_body[:500]}",
                     status=exc.code,
                     body=err_body,

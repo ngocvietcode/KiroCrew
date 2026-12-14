@@ -59,16 +59,16 @@ export function aboutRows(context: AboutSectionContext): DetailRow[] {
  * built on, its licence and where its data lives. Registered through the About
  * sections seam.
  */
-export function MyIQAboutCard({ context }: { context: AboutSectionContext }) {
+export function SaoKhueAboutCard({ context }: { context: AboutSectionContext }) {
   return (
     <div
       className="mt-3 rounded-lg border border-border bg-bg-elevated px-3 py-2 text-[12px] text-muted leading-relaxed"
-      data-testid="about-myiq"
+      data-testid="about-saokhue"
     >
       <p data-testid="about-fork-attribution">{ATTRIBUTION}</p>
       <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
         {aboutRows(context).map((row) => (
-          <div key={row.id} className="contents" data-testid={`about-myiq-${row.id}`}>
+          <div key={row.id} className="contents" data-testid={`about-saokhue-${row.id}`}>
             <dt className="text-muted">{row.label}</dt>
             <dd className="min-w-0 break-words font-medium text-text">
               {row.value}

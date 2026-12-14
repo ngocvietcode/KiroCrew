@@ -235,7 +235,7 @@ describe("macOS bundle naming", () => {
   });
 
   it("uses CFBundleDisplayName for spaced stable and nightly names", () => {
-    assert.equal(extendInfo.CFBundleDisplayName, "MyIQ");
+    assert.equal(extendInfo.CFBundleDisplayName, "Sao Khuê");
     assert.match(
       buildScript,
       /-c\.mac\.extendInfo\.CFBundleDisplayName=Kiro Crew Nightly/

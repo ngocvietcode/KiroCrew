@@ -543,10 +543,10 @@ ACP_BACKEND_COPILOT = "copilot"
 # strands-agents 1.67.0, the release the captures (``test/fixtures/acp_frames/strands/``)
 # were taken on.
 ACP_BACKEND_STRANDS = "strands"
-# Built-in MyIQ CLI ACP server (``python -m kiro_crew.acp.myiq_server``): speaks ACP v1
-# over stdio directly to a MyIQ / OpenAI-compatible Chat Completions endpoint,
+# Built-in Sao Khuê CLI ACP server (``python -m kiro_crew.acp.saokhue_server``): speaks ACP v1
+# over stdio directly to a Sao Khuê / OpenAI-compatible Chat Completions endpoint,
 # requiring no external CLI binary and emitting ``session/request_permission`` per tool call.
-ACP_BACKEND_MYIQ = "myiq"
+ACP_BACKEND_SAOKHUE = "saokhue"
 # MiMo Code: Xiaomi's fork of OpenCode, a single binary that serves ACP itself
 # (``mimo acp``). It keeps OpenCode's permission rule algebra and its
 # ``debug config`` read-back, and its launch and mirror are its own modules
@@ -608,7 +608,7 @@ ACP_BACKENDS_KNOWN: FrozenSet[str] = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_COPILOT,
-        ACP_BACKEND_MYIQ,
+        ACP_BACKEND_SAOKHUE,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_ANTIGRAVITY,
     }
@@ -634,7 +634,7 @@ ACP_BACKENDS_INDEPENDENT_SETUP: FrozenSet[str] = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_COPILOT,
-        ACP_BACKEND_MYIQ,
+        ACP_BACKEND_SAOKHUE,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_ANTIGRAVITY,
     }
@@ -780,7 +780,7 @@ BASELINE_SELECTABLE_BACKENDS: FrozenSet[str] = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_COPILOT,
-        ACP_BACKEND_MYIQ,
+        ACP_BACKEND_SAOKHUE,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_ANTIGRAVITY,
     }
@@ -810,7 +810,7 @@ POLICY_ID_BY_BACKEND: dict = {
     ACP_BACKEND_GOOSE: ACP_BACKEND_GOOSE,
     ACP_BACKEND_DEEPSEEK: ACP_BACKEND_DEEPSEEK,
     ACP_BACKEND_COPILOT: ACP_BACKEND_COPILOT,
-    ACP_BACKEND_MYIQ: ACP_BACKEND_MYIQ,
+    ACP_BACKEND_SAOKHUE: ACP_BACKEND_SAOKHUE,
     ACP_BACKEND_MIMOCODE: ACP_BACKEND_MIMOCODE,
     ACP_BACKEND_ANTIGRAVITY: ACP_BACKEND_ANTIGRAVITY,
 }

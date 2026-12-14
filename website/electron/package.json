@@ -1,7 +1,7 @@
 {
-  "name": "myiq-desktop",
+  "name": "saokhue-desktop",
   "version": "0.17.0",
-  "description": "MyIQ — VPBank AI Agent Platform",
+  "description": "Sao Khuê — VPBank AI Agent Platform",
   "homepage": "",
   "desktopName": "kirocrew-desktop.desktop",
   "main": "main.js",
@@ -28,11 +28,11 @@
     "js-yaml": "4.3.2"
   },
   "build": {
-    "appId": "com.myiq.desktop",
-    "productName": "MyIQ",
+    "appId": "vn.com.vpbank.saokhue",
+    "productName": "SaoKhue",
     "protocols": [
       {
-        "name": "MyIQ",
+        "name": "Sao Khuê",
         "schemes": [
           "kirocrew"
         ]
@@ -65,9 +65,9 @@
         }
       ],
       "extendInfo": {
-        "CFBundleDisplayName": "MyIQ",
-        "NSMicrophoneUsageDescription": "MyIQ uses the microphone for voice input and dictation in chat. Audio is captured only while you hold or toggle the mic button.",
-        "NSLocalNetworkUsageDescription": "MyIQ connects to devices on your local network so agent commands can reach your own servers, NAS, containers, and dev machines. Only the addresses a command names are contacted."
+        "CFBundleDisplayName": "Sao Khuê",
+        "NSMicrophoneUsageDescription": "Sao Khuê uses the microphone for voice input and dictation in chat. Audio is captured only while you hold or toggle the mic button.",
+        "NSLocalNetworkUsageDescription": "Sao Khuê connects to devices on your local network so agent commands can reach your own servers, NAS, containers, and dev machines. Only the addresses a command names are contacted."
       }
     },
     "afterPack": "scripts/universal-backend-dist.js",
@@ -254,6 +254,7 @@
       "chromium-sandbox-notice.js",
       "windows-port.js",
       "home-dir.js",
+      "saokhue-home-migration.js",
       "local-token.js",
       "local-gateway.js",
       "close-action.js",

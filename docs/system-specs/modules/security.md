@@ -734,14 +734,14 @@ threat and the read is not.
 The packaged install tree is on the file-tool write gate too
 (`edition_install_fence.install_root_write`, reached from
 `sensitive_write_path_refusal`), in an LTS build and in every packaged build of the
-MyIQ fork (`myiq_permission_surface.fences_install_tree`). The OS sandbox
+Sao Khuê fork (`saokhue_permission_surface.fences_install_tree`). The OS sandbox
 already seals that tree read-only for sandboxed children; the gate adds the refusal
 for an edit the gateway judges, including one an MCP server outside the sandbox
 serves. Reads stay open, and a from-source checkout has no packaged tree, so nothing
-is fenced there. The fork needs it because MyIQ CLI's permission surface IS that
+is fenced there. The fork needs it because Sao Khuê CLI's permission surface IS that
 installed code: `AcpClient._permission_surface_governed` answers True for a backend in
 `ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE` only while
-`myiq_permission_surface.permission_surface_fenced` shows the server it launches
+`saokhue_permission_surface.permission_surface_fenced` shows the server it launches
 lies in the fenced tree. On native Windows no OS sandbox stands behind the gate, so a
 shell command is not fenced by the OS there, the same strength the fenced
 `~/.claude/settings.json` has for claude.

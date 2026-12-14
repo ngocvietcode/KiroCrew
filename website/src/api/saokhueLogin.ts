@@ -1,5 +1,5 @@
 /**
- * Typed API client for MyIQ CLI (`myiq-cli`) interactive dashboard sign-in.
+ * Typed API client for Sao Khuê CLI (`saokhue-cli`) interactive dashboard sign-in.
  *
  * Uses the blessed `apiTransport` from `./apiTransport` so every request carries
  * `X-Session-Key`, CSRF origin headers, and runs through the shared `ApiError` /
@@ -8,7 +8,7 @@
 import './client'
 import { apiTransport } from './apiTransport'
 
-export interface MyIQLoginStatus {
+export interface SaoKhueLoginStatus {
   authenticated: boolean
   user_id: string
   email: string
@@ -23,7 +23,7 @@ export interface MyIQLoginStatus {
   auth_path: string
 }
 
-export interface MyIQDeviceSession {
+export interface SaoKhueDeviceSession {
   ok: boolean
   login_id: string
   user_code: string
@@ -33,37 +33,37 @@ export interface MyIQDeviceSession {
   expires_in: number
 }
 
-export type MyIQDevicePollResult =
+export type SaoKhueDevicePollResult =
   | { ok: boolean; status: 'pending'; slow_down?: boolean }
-  | ({ ok: boolean; status: 'authorized' } & MyIQLoginStatus)
+  | ({ ok: boolean; status: 'authorized' } & SaoKhueLoginStatus)
 
-export const myiqLoginApi = {
-  status: (probe = false): Promise<MyIQLoginStatus> => {
+export const saokhueLoginApi = {
+  status: (probe = false): Promise<SaoKhueLoginStatus> => {
     const qs = probe ? '?probe=1' : ''
-    return apiTransport.get(`/api/myiq-login${qs}`).then(apiTransport.j) as Promise<MyIQLoginStatus>
+    return apiTransport.get(`/api/saokhue-login${qs}`).then(apiTransport.j) as Promise<SaoKhueLoginStatus>
   },
 
   loginSso: (params?: {
     base_url?: string
     default_model?: string
     open_browser?: boolean
-  }): Promise<MyIQLoginStatus & { ok: boolean }> =>
+  }): Promise<SaoKhueLoginStatus & { ok: boolean }> =>
     apiTransport
-      .post('/api/myiq-login/sso', params ?? {})
-      .then(apiTransport.j) as Promise<MyIQLoginStatus & { ok: boolean }>,
+      .post('/api/saokhue-login/sso', params ?? {})
+      .then(apiTransport.j) as Promise<SaoKhueLoginStatus & { ok: boolean }>,
 
   deviceStart: (params?: {
     base_url?: string
     default_model?: string
-  }): Promise<MyIQDeviceSession> =>
+  }): Promise<SaoKhueDeviceSession> =>
     apiTransport
-      .post('/api/myiq-login/device/start', params ?? {})
-      .then(apiTransport.j) as Promise<MyIQDeviceSession>,
+      .post('/api/saokhue-login/device/start', params ?? {})
+      .then(apiTransport.j) as Promise<SaoKhueDeviceSession>,
 
-  devicePoll: (login_id: string): Promise<MyIQDevicePollResult> =>
+  devicePoll: (login_id: string): Promise<SaoKhueDevicePollResult> =>
     apiTransport
-      .post('/api/myiq-login/device/poll', { login_id })
-      .then(apiTransport.j) as Promise<MyIQDevicePollResult>,
+      .post('/api/saokhue-login/device/poll', { login_id })
+      .then(apiTransport.j) as Promise<SaoKhueDevicePollResult>,
 
   loginPassword: (params: {
     base_url?: string
@@ -71,10 +71,10 @@ export const myiqLoginApi = {
     password: string
     default_model?: string
     login_endpoint?: string
-  }): Promise<MyIQLoginStatus & { ok: boolean }> =>
+  }): Promise<SaoKhueLoginStatus & { ok: boolean }> =>
     apiTransport
-      .post('/api/myiq-login/password', params)
-      .then(apiTransport.j) as Promise<MyIQLoginStatus & { ok: boolean }>,
+      .post('/api/saokhue-login/password', params)
+      .then(apiTransport.j) as Promise<SaoKhueLoginStatus & { ok: boolean }>,
 
   loginToken: (params: {
     base_url?: string
@@ -82,19 +82,19 @@ export const myiqLoginApi = {
     user_id?: string
     default_model?: string
     verify?: boolean
-  }): Promise<MyIQLoginStatus & { ok: boolean }> =>
+  }): Promise<SaoKhueLoginStatus & { ok: boolean }> =>
     apiTransport
-      .post('/api/myiq-login/token', params)
-      .then(apiTransport.j) as Promise<MyIQLoginStatus & { ok: boolean }>,
+      .post('/api/saokhue-login/token', params)
+      .then(apiTransport.j) as Promise<SaoKhueLoginStatus & { ok: boolean }>,
 
-  setModel: (default_model: string): Promise<MyIQLoginStatus & { ok: boolean }> =>
+  setModel: (default_model: string): Promise<SaoKhueLoginStatus & { ok: boolean }> =>
     apiTransport
-      .post('/api/myiq-login/model', { default_model })
-      .then(apiTransport.j) as Promise<MyIQLoginStatus & { ok: boolean }>,
+      .post('/api/saokhue-login/model', { default_model })
+      .then(apiTransport.j) as Promise<SaoKhueLoginStatus & { ok: boolean }>,
 
-  logout: (): Promise<MyIQLoginStatus & { ok: boolean; removed: boolean }> =>
+  logout: (): Promise<SaoKhueLoginStatus & { ok: boolean; removed: boolean }> =>
     apiTransport
-      .post('/api/myiq-login/logout', {})
-      .then(apiTransport.j) as Promise<MyIQLoginStatus & { ok: boolean; removed: boolean }>,
+      .post('/api/saokhue-login/logout', {})
+      .then(apiTransport.j) as Promise<SaoKhueLoginStatus & { ok: boolean; removed: boolean }>,
 }
 

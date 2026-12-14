@@ -92,6 +92,12 @@
       width: 0.92em; height: 0.77em; margin-right: 0.16em;
       align-self: center; transform: translateY(-0.02em);
     }
+    #title .ehat { position: relative; display: inline-block; }
+    #title .ehat .hat-mark {
+      position: absolute; left: 50%; top: -0.16em;
+      width: 0.42em; height: 0.42em;
+      transform: translateX(-50%); pointer-events: none;
+    }
     #title.show { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
 
     /* ---- status pill (bottom-centre) ----
@@ -178,7 +184,7 @@
           <path d="M 268.5 84 C 272.5 84 273 88.5 270.2 92 L 160 219.5 C 154 225.5 147 228 139.5 228 L 139.5 163.5 L 192.5 101.5 C 205 87.5 220 84 240 84 Z"/>
         </g>
       </svg>
-      <span>My</span><span style="color:#CFF7DE">IQ</span>
+      <span>sao</span><span style="color:#CFF7DE">khu<span class="ehat">e<svg class="hat-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 C13.1 7 15.2 9.1 20.7 10.2 L22.5 12 C15.2 13.1 13.1 15.2 12 20.7 L12 22.5 C10.9 17 8.8 14.9 3.3 13.8 L1.5 12 C8.8 10.9 10.9 8.8 12 3.3 Z" fill="#FFD84D"/></svg></span></span>
     </div>
     <div id="status"><span class="dot"></span><span id="statusText">Starting gateway&hellip;</span></div>
     <div id="exit" hidden>

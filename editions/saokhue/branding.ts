@@ -1,5 +1,5 @@
 /**
- * MyIQ wording for the dashboard catalogs.
+ * Sao Khuê wording for the dashboard catalogs.
  *
  * The core catalogs under website/src/i18n/locales stay byte-identical to
  * upstream. What this edition says differently is applied here, to each
@@ -21,8 +21,8 @@ const NAMESPACE = 'translation'
 /** Literal spellings replaced in every catalog value. */
 const LITERALS: ReadonlyArray<readonly [string, string]> = [
   ['Kiro Crew', PRODUCT_NAME],
-  ['~/.kiro/crew', '~/.myiq'],
-  ['$KIROCREW_HOME', '$MYIQ_HOME'],
+  ['~/.kiro/crew', '~/.vpbank/saokhue'],
+  ['$KIROCREW_HOME', '$SAOKHUE_HOME'],
 ]
 
 /** Keys whose "Kiro" is the bot's name, not the Kiro CLI or a Kiro account. */

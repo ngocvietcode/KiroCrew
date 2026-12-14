@@ -1043,8 +1043,8 @@
   color-scheme:light;
 }
 
-/* ── MyIQ (VPBank Prosperity Green & Lotus Red) ── */
-[data-theme="myiq-dark"]{
+/* ── Sao Khuê (VPBank Prosperity Green & Lotus Red) ── */
+[data-theme="saokhue-dark"]{
   --bg:#0b1410;--bg-accent:#101c16;--bg-elevated:#14241c;--bg-hover:#1c3227;
   --card:#101c16;--card-fg:#e6f4ed;--card-hl:rgba(255,255,255,.04);
   --panel:#0b1410;--panel-strong:#14241c;
@@ -1069,7 +1069,7 @@
   --shadow-lg:0 12px 28px rgba(0,0,0,.5);
   color-scheme:dark;
 }
-[data-theme="myiq-light"]{
+[data-theme="saokhue-light"]{
   --search-highlight:rgba(255,167,38,.35);--search-highlight-current:rgba(255,120,0,.7);--search-highlight-current-border:rgba(0,0,0,.8);
   --bg:#f7faf8;--bg-accent:#edf5f0;--bg-elevated:#ffffff;--bg-hover:#e2eee7;
   --card:#ffffff;--card-fg:#0d2117;--card-hl:rgba(0,133,66,.04);

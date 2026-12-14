@@ -1022,7 +1022,7 @@ _ADAPTER_MCP_SEAMS = {
     "CopilotLaunch": "copilot",
     "AntigravityLaunch": "antigravity",
     "PiLaunch": "pi",
-    "MyIQLaunch": "myiq",
+    "SaokhueLaunch": "saokhue",
 }
 
 

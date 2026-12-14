@@ -261,8 +261,8 @@ app.name = identityFamily(app.getVersion()) === "nightly"
 // remain side-by-side with stable, matching the packaged app IDs.
 if (process.platform === "win32") {
   const appUserModelId = identityFamily(app.getVersion()) === "nightly"
-    ? "com.myiq.desktop.nightly"
-    : "com.myiq.desktop";
+    ? "vn.com.vpbank.saokhue.nightly"
+    : "vn.com.vpbank.saokhue";
   // LTS: the production ID plus ".lts", the packaged win.appId build-desktop.sh
   // derives from package.json build.appId (electron-builder strips `build` from
   // the packaged package.json, so it cannot be read here).

@@ -1,4 +1,4 @@
-"""Tests for the built-in MyIQ ACP server (myiq-cli) and harness registration."""
+"""Tests for the built-in Sao Khuê ACP server (saokhue-cli) and harness registration."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kiro_crew.acp import myiq_server
+from kiro_crew.acp import saokhue_server
 from kiro_crew.agent_sdk import backend_install, host_auth, native_allow_stores
 from kiro_crew.agent_sdk.backends import (
-    ACP_BACKEND_MYIQ,
     ACP_BACKEND_ROUTING,
+    ACP_BACKEND_SAOKHUE,
     ACP_BACKENDS_ACP_CLIENT_SPAWNABLE,
     ACP_BACKENDS_ACP_RUNTIME,
     ACP_BACKENDS_ADVERTISED_MODEL_SELECTION,
@@ -30,70 +30,70 @@ from kiro_crew.agent_sdk.backends import (
 )
 
 
-def test_myiq_backend_vocabulary_and_declarations() -> None:
+def test_saokhue_backend_vocabulary_and_declarations() -> None:
     from kiro_crew import security
 
-    assert ACP_BACKEND_MYIQ == "myiq"
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_KNOWN
-    assert ACP_BACKEND_MYIQ in BASELINE_SELECTABLE_BACKENDS
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_INDEPENDENT_SETUP
-    assert ACP_BACKEND_MYIQ not in ACP_BACKENDS_ACP_RUNTIME
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_ACP_CLIENT_SPAWNABLE
-    assert POLICY_ID_BY_BACKEND[ACP_BACKEND_MYIQ] == "myiq"
-    assert ACP_BACKEND_ROUTING[ACP_BACKEND_MYIQ] is Routing.AGENT_SPEC
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_SPEC_FILE_GRANTS
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_HONOR_ZERO_TOOL_BAN
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_MODEL_VIA_CONFIG_OPTION
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_ADVERTISED_MODEL_SELECTION
-    assert ACP_BACKEND_MYIQ in ACP_BACKENDS_REPORT_USAGE
-    assert model_registry_namespace(ACP_BACKEND_MYIQ) == "myiq"
+    assert ACP_BACKEND_SAOKHUE == "saokhue"
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_KNOWN
+    assert ACP_BACKEND_SAOKHUE in BASELINE_SELECTABLE_BACKENDS
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_INDEPENDENT_SETUP
+    assert ACP_BACKEND_SAOKHUE not in ACP_BACKENDS_ACP_RUNTIME
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_ACP_CLIENT_SPAWNABLE
+    assert POLICY_ID_BY_BACKEND[ACP_BACKEND_SAOKHUE] == "saokhue"
+    assert ACP_BACKEND_ROUTING[ACP_BACKEND_SAOKHUE] is Routing.AGENT_SPEC
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_SPEC_FILE_GRANTS
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_SPEC_SERVERS_OFF_WIRE
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_HONOR_ZERO_TOOL_BAN
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_MODEL_VIA_CONFIG_OPTION
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_ADVERTISED_MODEL_SELECTION
+    assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_REPORT_USAGE
+    assert model_registry_namespace(ACP_BACKEND_SAOKHUE) == "saokhue"
 
     assert host_auth.missing_declarations() == ()
-    decl = host_auth.declaration_for(ACP_BACKEND_MYIQ)
-    assert decl.backend == ACP_BACKEND_MYIQ
+    decl = host_auth.declaration_for(ACP_BACKEND_SAOKHUE)
+    assert decl.backend == ACP_BACKEND_SAOKHUE
     assert decl.entitlement_source == host_auth.ENTITLEMENT_OWN_CREDENTIAL_FILE
-    assert decl.credential_leaves == (".myiq-cli/auth.json",)
-    assert decl.home_override_env_vars == ("MYIQ_CLI_HOME",)
+    assert decl.credential_leaves == (".saokhue-cli/auth.json",)
+    assert decl.home_override_env_vars == ("SAOKHUE_CLI_HOME",)
     assert decl.override_relative_leaves == ("auth.json",)
-    assert ".myiq-cli/auth.json" in security.sensitive_home_dirs()
-    assert "myiq-cli login" in decl.sign_in_remedy
-    assert "myiq-cli login" in decl.signed_out_message
+    assert ".saokhue-cli/auth.json" in security.sensitive_home_dirs()
+    assert "saokhue-cli login" in decl.sign_in_remedy
+    assert "saokhue-cli login" in decl.signed_out_message
     assert "--" not in decl.sign_in_remedy
     assert "`" not in decl.sign_in_remedy
     assert host_auth.reports_signed_out(
-        ACP_BACKEND_MYIQ,
-        "Not signed in to MyIQ (HTTP 401). Run `myiq-cli login` in your terminal.",
+        ACP_BACKEND_SAOKHUE,
+        "Not signed in to Sao Khuê (HTTP 401). Run `saokhue-cli login` in your terminal.",
     )
 
-    assert ACP_BACKEND_MYIQ in native_allow_stores.NATIVE_ALLOW_STORES_NONE
-    state = backend_install.probe_backend(ACP_BACKEND_MYIQ)
+    assert ACP_BACKEND_SAOKHUE in native_allow_stores.NATIVE_ALLOW_STORES_NONE
+    state = backend_install.probe_backend(ACP_BACKEND_SAOKHUE)
     assert state.installed == backend_install.INSTALLED
-    assert state.policy_id == "myiq"
+    assert state.policy_id == "saokhue"
 
 
-def test_resolve_myiq_settings_normalizes_url_and_env(tmp_path: Path) -> None:
-    cli_home = str(tmp_path / "myiq_cli")
-    base_url, api_key, default_model, timeout = myiq_server.resolve_myiq_settings(
+def test_resolve_saokhue_settings_normalizes_url_and_env(tmp_path: Path) -> None:
+    cli_home = str(tmp_path / "saokhue_cli")
+    base_url, api_key, default_model, timeout = saokhue_server.resolve_saokhue_settings(
         {
-            "MYIQ_CLI_HOME": cli_home,
-            "MYIQ_BASE_URL": "http://127.0.0.1:4000/v1/",
-            "MYIQ_API_KEY": "sk-myiq-test",
-            "MYIQ_MODEL": "my-proxy-model",
-            "MYIQ_TIMEOUT": "90",
+            "SAOKHUE_CLI_HOME": cli_home,
+            "SAOKHUE_BASE_URL": "http://127.0.0.1:4000/v1/",
+            "SAOKHUE_API_KEY": "sk-saokhue-test",
+            "SAOKHUE_MODEL": "my-proxy-model",
+            "SAOKHUE_TIMEOUT": "90",
         }
     )
     assert base_url == "http://127.0.0.1:4000"
-    assert api_key == "sk-myiq-test"
+    assert api_key == "sk-saokhue-test"
     assert default_model == "my-proxy-model"
     assert timeout == 90.0
 
 
-def test_myiq_cli_per_user_login_password_token_and_logout(tmp_path: Path) -> None:
-    cli_home = str(tmp_path / "user_myiq_home")
-    old_urlopen = myiq_server.urllib.request.urlopen
-    old_cli_home = myiq_server.os.environ.get("MYIQ_CLI_HOME")
-    myiq_server.os.environ["MYIQ_CLI_HOME"] = cli_home
+def test_saokhue_cli_per_user_login_password_token_and_logout(tmp_path: Path) -> None:
+    cli_home = str(tmp_path / "user_saokhue_home")
+    old_urlopen = saokhue_server.urllib.request.urlopen
+    old_cli_home = saokhue_server.os.environ.get("SAOKHUE_CLI_HOME")
+    saokhue_server.os.environ["SAOKHUE_CLI_HOME"] = cli_home
 
     class _FakeResp:
         def __init__(self, status: int, body: dict[str, Any]) -> None:
@@ -146,13 +146,13 @@ def test_myiq_cli_per_user_login_password_token_and_logout(tmp_path: Path) -> No
             return _FakeResp(200, {"revoked": True})
         raise AssertionError(f"Unexpected URL: {url}")
 
-    myiq_server.urllib.request.urlopen = _fake_urlopen  # type: ignore[assignment]
+    saokhue_server.urllib.request.urlopen = _fake_urlopen  # type: ignore[assignment]
     try:
-        rc = myiq_server.main(
+        rc = saokhue_server.main(
             [
                 "login",
                 "--url",
-                "http://myiq.company.local:4000",
+                "http://saokhue.company.local:4000",
                 "--method",
                 "password",
                 "--username",
@@ -172,35 +172,35 @@ def test_myiq_cli_per_user_login_password_token_and_logout(tmp_path: Path) -> No
         assert saved["auth_method"] == "password"
         assert saved["default_model"] == "company-claude-sonnet"
 
-        # Verify resolve_myiq_settings reads the logged-in user's token
-        url, tok, model, _ = myiq_server.resolve_myiq_settings({"MYIQ_CLI_HOME": cli_home})
-        assert url == "http://myiq.company.local:4000"
+        # Verify resolve_saokhue_settings reads the logged-in user's token
+        url, tok, model, _ = saokhue_server.resolve_saokhue_settings({"SAOKHUE_CLI_HOME": cli_home})
+        assert url == "http://saokhue.company.local:4000"
         assert tok == "jwt-user-viet-123"
         assert model == "company-claude-sonnet"
 
         # Status and models commands succeed
-        assert myiq_server.main(["status"]) == 0
-        assert myiq_server.main(["models"]) == 0
+        assert saokhue_server.main(["status"]) == 0
+        assert saokhue_server.main(["models"]) == 0
 
         # Logout removes auth.json
-        assert myiq_server.main(["logout"]) == 0
+        assert saokhue_server.main(["logout"]) == 0
         assert not auth_file.exists()
-        assert myiq_server.main(["status"]) == 1
+        assert saokhue_server.main(["status"]) == 1
     finally:
-        myiq_server.urllib.request.urlopen = old_urlopen  # type: ignore[assignment]
+        saokhue_server.urllib.request.urlopen = old_urlopen  # type: ignore[assignment]
         if old_cli_home is None:
-            myiq_server.os.environ.pop("MYIQ_CLI_HOME", None)
+            saokhue_server.os.environ.pop("SAOKHUE_CLI_HOME", None)
         else:
-            myiq_server.os.environ["MYIQ_CLI_HOME"] = old_cli_home
+            saokhue_server.os.environ["SAOKHUE_CLI_HOME"] = old_cli_home
 
 
-def test_myiq_cli_vpbank_oidc_device_flow_and_userinfo(tmp_path: Path) -> None:
+def test_saokhue_cli_vpbank_oidc_device_flow_and_userinfo(tmp_path: Path) -> None:
     cli_home = str(tmp_path / "vpbank_oidc_home")
-    old_urlopen = myiq_server.urllib.request.urlopen
-    old_sleep = myiq_server.time.sleep
-    old_cli_home = myiq_server.os.environ.get("MYIQ_CLI_HOME")
-    myiq_server.os.environ["MYIQ_CLI_HOME"] = cli_home
-    myiq_server.time.sleep = lambda _s: None  # type: ignore[assignment]
+    old_urlopen = saokhue_server.urllib.request.urlopen
+    old_sleep = saokhue_server.time.sleep
+    old_cli_home = saokhue_server.os.environ.get("SAOKHUE_CLI_HOME")
+    saokhue_server.os.environ["SAOKHUE_CLI_HOME"] = cli_home
+    saokhue_server.time.sleep = lambda _s: None  # type: ignore[assignment]
 
     class _FakeResp:
         def __init__(self, status: int, body: dict[str, Any]) -> None:
@@ -274,9 +274,9 @@ def test_myiq_cli_vpbank_oidc_device_flow_and_userinfo(tmp_path: Path) -> None:
             return _FakeResp(200, {"status": "ok"})
         raise AssertionError(f"Unexpected URL: {url}")
 
-    myiq_server.urllib.request.urlopen = _fake_urlopen  # type: ignore[assignment]
+    saokhue_server.urllib.request.urlopen = _fake_urlopen  # type: ignore[assignment]
     try:
-        rc = myiq_server.main(["login", "--use-device-flow", "--no-browser"])
+        rc = saokhue_server.main(["login", "--use-device-flow", "--no-browser"])
         assert rc == 0
 
         auth_file = Path(cli_home) / "auth.json"
@@ -290,18 +290,18 @@ def test_myiq_cli_vpbank_oidc_device_flow_and_userinfo(tmp_path: Path) -> None:
         assert saved["auth_method"] == "device_code"
         assert saved["models"] == ["claude-sonnet-4", "gpt-4.1"]
 
-        assert myiq_server.main(["logout"]) == 0
+        assert saokhue_server.main(["logout"]) == 0
         assert not auth_file.exists()
     finally:
-        myiq_server.urllib.request.urlopen = old_urlopen  # type: ignore[assignment]
-        myiq_server.time.sleep = old_sleep  # type: ignore[assignment]
+        saokhue_server.urllib.request.urlopen = old_urlopen  # type: ignore[assignment]
+        saokhue_server.time.sleep = old_sleep  # type: ignore[assignment]
         if old_cli_home is None:
-            myiq_server.os.environ.pop("MYIQ_CLI_HOME", None)
+            saokhue_server.os.environ.pop("SAOKHUE_CLI_HOME", None)
         else:
-            myiq_server.os.environ["MYIQ_CLI_HOME"] = old_cli_home
+            saokhue_server.os.environ["SAOKHUE_CLI_HOME"] = old_cli_home
 
 
-def test_myiq_acp_server_session_and_tool_permission_roundtrip(tmp_path: Path) -> None:
+def test_saokhue_acp_server_session_and_tool_permission_roundtrip(tmp_path: Path) -> None:
     sample_file = tmp_path / "hello.txt"
     sample_file.write_text("Hello from workspace!", encoding="utf-8")
 
@@ -394,24 +394,24 @@ def test_myiq_acp_server_session_and_tool_permission_roundtrip(tmp_path: Path) -
 
             raise AssertionError(f"Unexpected URL: {url}")
 
-        old_url = myiq_server.os.environ.get("MYIQ_BASE_URL")
-        old_key = myiq_server.os.environ.get("MYIQ_API_KEY")
-        old_home = myiq_server.os.environ.get("KIROCREW_HOME")
-        old_aiohttp = myiq_server.aiohttp
-        old_urlopen = myiq_server.urllib.request.urlopen
+        old_url = saokhue_server.os.environ.get("SAOKHUE_BASE_URL")
+        old_key = saokhue_server.os.environ.get("SAOKHUE_API_KEY")
+        old_home = saokhue_server.os.environ.get("KIROCREW_HOME")
+        old_aiohttp = saokhue_server.aiohttp
+        old_urlopen = saokhue_server.urllib.request.urlopen
 
-        myiq_server.os.environ["MYIQ_BASE_URL"] = "http://myiq.local:4000"
-        myiq_server.os.environ["MYIQ_API_KEY"] = "sk-test-123"
-        myiq_server.os.environ["KIROCREW_HOME"] = str(tmp_path / "crew_home")
-        myiq_server.aiohttp = None
-        myiq_server.urllib.request.urlopen = _fake_urlopen  # type: ignore[assignment]
+        saokhue_server.os.environ["SAOKHUE_BASE_URL"] = "http://saokhue.local:4000"
+        saokhue_server.os.environ["SAOKHUE_API_KEY"] = "sk-test-123"
+        saokhue_server.os.environ["KIROCREW_HOME"] = str(tmp_path / "crew_home")
+        saokhue_server.aiohttp = None
+        saokhue_server.urllib.request.urlopen = _fake_urlopen  # type: ignore[assignment]
 
         sent_frames: list[dict[str, Any]] = []
-        server = myiq_server.MyIQAcpServer(agent_name="test_isolated_agent")
+        server = saokhue_server.SaokhueAcpServer(agent_name="test_isolated_agent")
 
         async def _fake_send(payload: dict[str, Any]) -> None:
             sent_frames.append(payload)
-            if payload.get("method") == myiq_server.METHOD_REQUEST_PERMISSION:
+            if payload.get("method") == saokhue_server.METHOD_REQUEST_PERMISSION:
                 req_id = payload["id"]
                 await server.handle_incoming_line(
                     json.dumps(
@@ -421,7 +421,7 @@ def test_myiq_acp_server_session_and_tool_permission_roundtrip(tmp_path: Path) -
                             "result": {
                                 "outcome": {
                                     "outcome": "selected",
-                                    "optionId": myiq_server.OPTION_ALLOW_ONCE,
+                                    "optionId": saokhue_server.OPTION_ALLOW_ONCE,
                                 }
                             },
                         }
@@ -432,7 +432,7 @@ def test_myiq_acp_server_session_and_tool_permission_roundtrip(tmp_path: Path) -
 
         try:
             init_res = await server.handle_initialize({})
-            assert init_res["protocolVersion"] == myiq_server.PROTOCOL_VERSION
+            assert init_res["protocolVersion"] == saokhue_server.PROTOCOL_VERSION
 
             new_res = await server._create_or_load_session({"cwd": str(tmp_path)})
             sid = new_res["sessionId"]
@@ -446,25 +446,25 @@ def test_myiq_acp_server_session_and_tool_permission_roundtrip(tmp_path: Path) -
                     "prompt": [{"type": "text", "text": "Read hello.txt please"}],
                 }
             )
-            assert prompt_res["stopReason"] == myiq_server.STOP_REASON_END_TURN
+            assert prompt_res["stopReason"] == saokhue_server.STOP_REASON_END_TURN
             assert prompt_res["usage"]["inputTokens"] == 37
             assert prompt_res["usage"]["outputTokens"] == 18
 
             updates = [
                 f["params"]["update"]
                 for f in sent_frames
-                if f.get("method") == myiq_server.METHOD_SESSION_UPDATE
+                if f.get("method") == saokhue_server.METHOD_SESSION_UPDATE
             ]
             update_kinds = [u["sessionUpdate"] for u in updates]
-            assert myiq_server.UPDATE_AGENT_THOUGHT_CHUNK in update_kinds
-            assert myiq_server.UPDATE_TOOL_CALL in update_kinds
-            assert myiq_server.UPDATE_TOOL_CALL_UPDATE in update_kinds
-            assert myiq_server.UPDATE_AGENT_MESSAGE_CHUNK in update_kinds
+            assert saokhue_server.UPDATE_AGENT_THOUGHT_CHUNK in update_kinds
+            assert saokhue_server.UPDATE_TOOL_CALL in update_kinds
+            assert saokhue_server.UPDATE_TOOL_CALL_UPDATE in update_kinds
+            assert saokhue_server.UPDATE_AGENT_MESSAGE_CHUNK in update_kinds
 
             text_chunks = [
                 u["content"]["text"]
                 for u in updates
-                if u["sessionUpdate"] == myiq_server.UPDATE_AGENT_MESSAGE_CHUNK
+                if u["sessionUpdate"] == saokhue_server.UPDATE_AGENT_MESSAGE_CHUNK
             ]
             assert "".join(text_chunks) == "File content is: Hello from workspace!"
 
@@ -488,31 +488,31 @@ def test_myiq_acp_server_session_and_tool_permission_roundtrip(tmp_path: Path) -
             assert not_dir_err
             assert "Not a directory: hello.txt" in not_dir_out
         finally:
-            myiq_server.aiohttp = old_aiohttp
-            myiq_server.urllib.request.urlopen = old_urlopen  # type: ignore[assignment]
+            saokhue_server.aiohttp = old_aiohttp
+            saokhue_server.urllib.request.urlopen = old_urlopen  # type: ignore[assignment]
             if old_url is None:
-                myiq_server.os.environ.pop("MYIQ_BASE_URL", None)
+                saokhue_server.os.environ.pop("SAOKHUE_BASE_URL", None)
             else:
-                myiq_server.os.environ["MYIQ_BASE_URL"] = old_url
+                saokhue_server.os.environ["SAOKHUE_BASE_URL"] = old_url
             if old_key is None:
-                myiq_server.os.environ.pop("MYIQ_API_KEY", None)
+                saokhue_server.os.environ.pop("SAOKHUE_API_KEY", None)
             else:
-                myiq_server.os.environ["MYIQ_API_KEY"] = old_key
+                saokhue_server.os.environ["SAOKHUE_API_KEY"] = old_key
             if old_home is None:
-                myiq_server.os.environ.pop("KIROCREW_HOME", None)
+                saokhue_server.os.environ.pop("KIROCREW_HOME", None)
             else:
-                myiq_server.os.environ["KIROCREW_HOME"] = old_home
+                saokhue_server.os.environ["KIROCREW_HOME"] = old_home
 
     asyncio.run(_run())
 
 
-def test_myiq_dashboard_login_handlers(tmp_path: Path, monkeypatch: Any) -> None:
-    from kiro_crew.acp import myiq_server as pkg_myiq_server
-    from kiro_crew.dashboard.handlers import myiq_login
+def test_saokhue_dashboard_login_handlers(tmp_path: Path, monkeypatch: Any) -> None:
+    from kiro_crew.acp import saokhue_server as pkg_saokhue_server
+    from kiro_crew.dashboard.handlers import saokhue_login
 
-    cli_home = str(tmp_path / "dashboard_myiq_home")
-    monkeypatch.setenv("MYIQ_CLI_HOME", cli_home)
-    monkeypatch.setattr(myiq_login, "is_owner_dashboard_request", lambda _req: True)
+    cli_home = str(tmp_path / "dashboard_saokhue_home")
+    monkeypatch.setenv("SAOKHUE_CLI_HOME", cli_home)
+    monkeypatch.setattr(saokhue_login, "is_owner_dashboard_request", lambda _req: True)
 
     class _FakeResp:
         def __init__(self, status: int, body: dict[str, Any]) -> None:
@@ -562,12 +562,12 @@ def test_myiq_dashboard_login_handlers(tmp_path: Path, monkeypatch: Any) -> None
             return _FakeResp(200, {"ok": True})
         raise AssertionError(f"Unexpected URL: {url}")
 
-    monkeypatch.setattr(pkg_myiq_server.urllib.request, "urlopen", _fake_urlopen)
+    monkeypatch.setattr(pkg_saokhue_server.urllib.request, "urlopen", _fake_urlopen)
 
     class _FakeReq:
         def __init__(self, app: dict[str, Any], body: dict[str, Any] | None = None) -> None:
             self.app = app
-            self.path = "/api/myiq-login"
+            self.path = "/api/saokhue-login"
             self.query: dict[str, str] = {}
             self._body = body or {}
 
@@ -581,12 +581,12 @@ def test_myiq_dashboard_login_handlers(tmp_path: Path, monkeypatch: Any) -> None
         app_state: dict[str, Any] = {}
 
         # 1. Initial status is unauthenticated
-        r1 = await myiq_login.api_myiq_login_status(_FakeReq(app_state))  # type: ignore[arg-type]
+        r1 = await saokhue_login.api_saokhue_login_status(_FakeReq(app_state))  # type: ignore[arg-type]
         d1 = json.loads(r1.body.decode("utf-8"))
         assert d1["authenticated"] is False
 
         # 2. Token login works without CMD
-        r2 = await myiq_login.api_myiq_login_token(
+        r2 = await saokhue_login.api_saokhue_login_token(
             _FakeReq(
                 app_state,
                 {
@@ -604,14 +604,14 @@ def test_myiq_dashboard_login_handlers(tmp_path: Path, monkeypatch: Any) -> None
         assert "access_token" not in d2
 
         # 3. Model update works
-        r3 = await myiq_login.api_myiq_login_model(
+        r3 = await saokhue_login.api_saokhue_login_model(
             _FakeReq(app_state, {"default_model": "sk-model-2"})  # type: ignore[arg-type]
         )
         d3 = json.loads(r3.body.decode("utf-8"))
         assert d3["default_model"] == "sk-model-2"
 
         # 4. Device code start + poll works without CMD
-        r4 = await myiq_login.api_myiq_login_device_start(
+        r4 = await saokhue_login.api_saokhue_login_device_start(
             _FakeReq(app_state, {"base_url": "https://portal.aws.rpa.vpbank.dev/api/ai-llm"})  # type: ignore[arg-type]
         )
         d4 = json.loads(r4.body.decode("utf-8"))
@@ -619,7 +619,7 @@ def test_myiq_dashboard_login_handlers(tmp_path: Path, monkeypatch: Any) -> None
         assert d4["user_code"] == "ABCD-9999"
         login_id = d4["login_id"]
 
-        r5 = await myiq_login.api_myiq_login_device_poll(
+        r5 = await saokhue_login.api_saokhue_login_device_poll(
             _FakeReq(app_state, {"login_id": login_id})  # type: ignore[arg-type]
         )
         d5 = json.loads(r5.body.decode("utf-8"))
@@ -629,7 +629,7 @@ def test_myiq_dashboard_login_handlers(tmp_path: Path, monkeypatch: Any) -> None
         assert d5["auth_method"] == "device_code"
 
         # 5. Logout clears credentials
-        r6 = await myiq_login.api_myiq_login_logout(_FakeReq(app_state))  # type: ignore[arg-type]
+        r6 = await saokhue_login.api_saokhue_login_logout(_FakeReq(app_state))  # type: ignore[arg-type]
         d6 = json.loads(r6.body.decode("utf-8"))
         assert d6["ok"] is True
         assert d6["authenticated"] is False
@@ -652,14 +652,14 @@ def test_urlopen_never_retries_a_certificate_failure_unverified(monkeypatch: Any
         contexts.append(context)
         return _raise_untrusted()
 
-    monkeypatch.delenv("MYIQ_SSL_VERIFY", raising=False)
-    monkeypatch.setattr(myiq_server, "_build_system_ssl_context", lambda: trusted)
-    monkeypatch.setattr(myiq_server.urllib.request, "urlopen", _urlopen)
+    monkeypatch.delenv("SAOKHUE_SSL_VERIFY", raising=False)
+    monkeypatch.setattr(saokhue_server, "_build_system_ssl_context", lambda: trusted)
+    monkeypatch.setattr(saokhue_server.urllib.request, "urlopen", _urlopen)
 
     try:
-        myiq_server._urlopen_resilient("https://portal.example.test/v1/models")
+        saokhue_server._urlopen_resilient("https://portal.example.test/v1/models")
     except Exception as exc:
-        assert myiq_server._is_ssl_cert_error(exc)
+        assert saokhue_server._is_ssl_cert_error(exc)
     else:
         raise AssertionError("an untrusted certificate must fail the request")
     assert contexts == [trusted]
@@ -674,10 +674,10 @@ def test_urlopen_skips_verification_only_when_the_operator_turns_it_off(monkeypa
         contexts.append(context)
         return "opened"
 
-    monkeypatch.setenv("MYIQ_SSL_VERIFY", "0")
-    monkeypatch.setattr(myiq_server.urllib.request, "urlopen", _urlopen)
+    monkeypatch.setenv("SAOKHUE_SSL_VERIFY", "0")
+    monkeypatch.setattr(saokhue_server.urllib.request, "urlopen", _urlopen)
 
-    assert myiq_server._urlopen_resilient("https://portal.example.test/") == "opened"
+    assert saokhue_server._urlopen_resilient("https://portal.example.test/") == "opened"
     assert contexts[0].verify_mode == ssl.CERT_NONE
 
 
@@ -710,14 +710,14 @@ class _RecordingAiohttp:
 def test_model_listing_goes_through_the_proxy_with_certificate_checks(monkeypatch: Any) -> None:
     trusted = object()
     fake = _RecordingAiohttp(_raise_untrusted)
-    monkeypatch.delenv("MYIQ_SSL_VERIFY", raising=False)
-    monkeypatch.setattr(myiq_server, "aiohttp", fake)
-    monkeypatch.setattr(myiq_server, "_build_system_ssl_context", lambda: trusted)
-    monkeypatch.setattr(myiq_server, "resolve_proxy", lambda url: "http://proxy.test:8080")
-    monkeypatch.setattr(myiq_server, "load_myiq_user_auth", lambda **_kwargs: {})
+    monkeypatch.delenv("SAOKHUE_SSL_VERIFY", raising=False)
+    monkeypatch.setattr(saokhue_server, "aiohttp", fake)
+    monkeypatch.setattr(saokhue_server, "_build_system_ssl_context", lambda: trusted)
+    monkeypatch.setattr(saokhue_server, "resolve_proxy", lambda url: "http://proxy.test:8080")
+    monkeypatch.setattr(saokhue_server, "load_saokhue_user_auth", lambda **_kwargs: {})
 
     models = asyncio.run(
-        myiq_server.MyIQAcpServer._fetch_myiq_models(None, "https://portal.example.test", "token")
+        saokhue_server.SaokhueAcpServer._fetch_saokhue_models(None, "https://portal.example.test", "token")
     )
 
     assert models == []
@@ -727,17 +727,17 @@ def test_model_listing_goes_through_the_proxy_with_certificate_checks(monkeypatc
 def test_a_patch_through_the_facade_reaches_the_owner_that_reads_the_name(
     monkeypatch: Any,
 ) -> None:
-    from kiro_crew.myiq_cli import auth, tls, turns
+    from kiro_crew.saokhue_cli import auth, tls, turns
 
     fake = object()
     originals = (tls._build_system_ssl_context, auth._urlopen_resilient, turns.resolve_proxy)
-    monkeypatch.setattr(myiq_server, "_build_system_ssl_context", fake)
-    monkeypatch.setattr(myiq_server, "_urlopen_resilient", fake)
-    monkeypatch.setattr(myiq_server, "resolve_proxy", fake)
+    monkeypatch.setattr(saokhue_server, "_build_system_ssl_context", fake)
+    monkeypatch.setattr(saokhue_server, "_urlopen_resilient", fake)
+    monkeypatch.setattr(saokhue_server, "resolve_proxy", fake)
 
     assert tls._build_system_ssl_context is fake
     assert auth._urlopen_resilient is fake and tls._urlopen_resilient is fake
-    assert turns.resolve_proxy is fake and myiq_server.resolve_proxy is fake
+    assert turns.resolve_proxy is fake and saokhue_server.resolve_proxy is fake
 
     monkeypatch.undo()
     assert (
@@ -748,11 +748,11 @@ def test_a_patch_through_the_facade_reaches_the_owner_that_reads_the_name(
 
 
 def test_the_server_script_starts_without_the_acp_client_and_runtime() -> None:
-    """Why the owners live in ``kiro_crew.myiq_cli``: a script launch stays light."""
+    """Why the owners live in ``kiro_crew.saokhue_cli``: a script launch stays light."""
     import subprocess
     import sys
 
-    from kiro_crew.acp.harness.myiq import MYIQ_SERVER_SCRIPT
+    from kiro_crew.acp.harness.saokhue import SAOKHUE_SERVER_SCRIPT
     from kiro_crew.subprocess_utf8 import UTF8_TEXT
 
     probe = (
@@ -765,7 +765,7 @@ def test_the_server_script_starts_without_the_acp_client_and_runtime() -> None:
         "print('LOADED', sorted(m for m in sys.modules if m.startswith('kiro_crew.acp')))\n"
     )
     done = subprocess.run(
-        [sys.executable, "-c", probe, MYIQ_SERVER_SCRIPT],
+        [sys.executable, "-c", probe, SAOKHUE_SERVER_SCRIPT],
         capture_output=True,
         timeout=60,
         **UTF8_TEXT,
@@ -775,7 +775,7 @@ def test_the_server_script_starts_without_the_acp_client_and_runtime() -> None:
 
 
 def _bare_session(tmp_path: Path, **fields: Any) -> Any:
-    from kiro_crew.myiq_cli.turns import MyIQSession
+    from kiro_crew.saokhue_cli.turns import SaokhueSession
 
     values: dict[str, Any] = {
         "session_id": "sid-1",
@@ -787,13 +787,13 @@ def _bare_session(tmp_path: Path, **fields: Any) -> Any:
         "models_listed": True,
     }
     values.update(fields)
-    return MyIQSession(**values)
+    return SaokhueSession(**values)
 
 
 def _server_capturing_frames(tmp_path: Path, monkeypatch: Any) -> tuple[Any, list[dict[str, Any]]]:
     monkeypatch.setenv("KIROCREW_HOME", str(tmp_path / "crew_home"))
-    monkeypatch.setattr(myiq_server, "_persist_preferred_model", lambda *_a, **_k: None)
-    server = myiq_server.MyIQAcpServer()
+    monkeypatch.setattr(saokhue_server, "_persist_preferred_model", lambda *_a, **_k: None)
+    server = saokhue_server.SaokhueAcpServer()
     frames: list[dict[str, Any]] = []
 
     async def _capture(payload: dict[str, Any]) -> None:
@@ -829,7 +829,7 @@ def test_a_stop_during_a_shell_tool_kills_the_command_it_started(
             return proc
 
         monkeypatch.setattr(asyncio, "create_subprocess_shell", _spawn)
-        server = myiq_server.MyIQAcpServer()
+        server = saokhue_server.SaokhueAcpServer()
         session = _bare_session(tmp_path)
         command = f'"{sys.executable}" -c "import time; time.sleep(60)"'
         task = asyncio.ensure_future(
@@ -850,7 +850,7 @@ def test_a_stop_during_a_shell_tool_kills_the_command_it_started(
 
 
 def test_unanswered_tool_calls_are_closed_after_the_results_that_arrived() -> None:
-    from kiro_crew.myiq_cli.turns import CANCELLED_TOOL_RESULT, close_unanswered_tool_calls
+    from kiro_crew.saokhue_cli.turns import CANCELLED_TOOL_RESULT, close_unanswered_tool_calls
 
     messages: list[dict[str, Any]] = [
         {"role": "user", "content": "go"},
@@ -889,11 +889,11 @@ def test_the_next_turn_after_a_stop_mid_tool_sends_a_complete_transcript(
         sent.append(messages)
         return "ok", [], 1, 1, 0, 0, 0.0
 
-    monkeypatch.setattr(server, "_stream_myiq_turn", _turn)
+    monkeypatch.setattr(server, "_stream_saokhue_turn", _turn)
 
     result = asyncio.run(server.handle_prompt({"sessionId": session.session_id, "prompt": "next"}))
 
-    assert result["stopReason"] == myiq_server.STOP_REASON_END_TURN
+    assert result["stopReason"] == saokhue_server.STOP_REASON_END_TURN
     assert [m["role"] for m in sent[0]] == ["system", "user", "assistant", "tool", "user"]
     assert sent[0][3]["tool_call_id"] == "call_1"
 
@@ -903,12 +903,12 @@ def _http_error(status: int, body: str) -> Exception:
     import urllib.error
 
     return urllib.error.HTTPError(
-        "http://myiq.test/v1/chat/completions", status, "err", {}, io.BytesIO(body.encode())
+        "http://saokhue.test/v1/chat/completions", status, "err", {}, io.BytesIO(body.encode())
     )
 
 
 def _stream_with(tmp_path: Path, monkeypatch: Any, answer: Any) -> tuple[Any, list[str], Any]:
-    from kiro_crew.myiq_cli import turns
+    from kiro_crew.saokhue_cli import turns
 
     tried: list[str] = []
     sse = [b'data: {"choices": [{"delta": {"content": "hi"}}]}\n', b"data: [DONE]\n"]
@@ -936,19 +936,19 @@ def _stream_with(tmp_path: Path, monkeypatch: Any, answer: Any) -> tuple[Any, li
 
     monkeypatch.setattr(turns, "aiohttp", None)
     monkeypatch.setattr(turns, "_urlopen_resilient", _urlopen)
-    monkeypatch.setattr(turns, "resolve_myiq_settings", lambda: ("http://myiq.test", "k", "", 30.0))
-    monkeypatch.setattr(turns, "load_myiq_user_auth", lambda **_k: {})
+    monkeypatch.setattr(turns, "resolve_saokhue_settings", lambda: ("http://saokhue.test", "k", "", 30.0))
+    monkeypatch.setattr(turns, "load_saokhue_user_auth", lambda **_k: {})
     monkeypatch.setattr(turns, "_persist_preferred_model", lambda *_a, **_k: None)
     server, _frames = _server_capturing_frames(tmp_path, monkeypatch)
     session = _bare_session(tmp_path)
-    run = turns._stream_myiq_turn(server, session, [{"role": "user", "content": "x"}], [])
+    run = turns._stream_saokhue_turn(server, session, [{"role": "user", "content": "x"}], [])
     return run, tried, session
 
 
 def test_an_error_that_is_not_about_the_model_keeps_the_session_on_it(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
-    from kiro_crew.myiq_cli.turns import MyIQHttpError
+    from kiro_crew.saokhue_cli.turns import SaokhueHttpError
 
     run, tried, session = _stream_with(
         tmp_path,
@@ -958,7 +958,7 @@ def test_an_error_that_is_not_about_the_model_keeps_the_session_on_it(
 
     try:
         asyncio.run(run)
-    except MyIQHttpError as exc:
+    except SaokhueHttpError as exc:
         assert exc.status == 400
     else:
         raise AssertionError("a refused transcript was reported as a reply")
@@ -1000,7 +1000,7 @@ def test_a_pick_the_endpoint_does_not_list_is_refused_as_a_config_value(
         asyncio.run(
             server._dispatch_request(
                 len(frames) + 1,
-                myiq_server.METHOD_SET_CONFIG_OPTION,
+                saokhue_server.METHOD_SET_CONFIG_OPTION,
                 {"sessionId": session.session_id, "configId": "model", "value": value},
             )
         )
@@ -1010,7 +1010,7 @@ def test_a_pick_the_endpoint_does_not_list_is_refused_as_a_config_value(
     assert refused["error"]["code"] == -32602
     assert session.model == "model-a"
     rejection = AcpError(refused["error"]["message"], code=refused["error"]["code"])
-    assert _is_config_value_rejection(rejection, "model", ACP_BACKEND_MYIQ)
+    assert _is_config_value_rejection(rejection, "model", ACP_BACKEND_SAOKHUE)
 
     accepted = _pick("MODEL-B")
     assert accepted["result"]["configOptions"][0]["currentValue"] == "vendor/model-b"
@@ -1037,12 +1037,12 @@ def test_a_session_the_endpoint_listed_nothing_for_advertises_no_placeholder(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
     server, _frames = _server_capturing_frames(tmp_path, monkeypatch)
-    monkeypatch.delenv("MYIQ_MODEL", raising=False)
+    monkeypatch.delenv("SAOKHUE_MODEL", raising=False)
 
     async def _nothing_listed(*_args: Any) -> list[str]:
         return []
 
-    monkeypatch.setattr(server, "_fetch_myiq_models", _nothing_listed)
+    monkeypatch.setattr(server, "_fetch_saokhue_models", _nothing_listed)
     monkeypatch.setattr(server, "_load_agent_spec", lambda *_a: {})
 
     payload = asyncio.run(server._create_or_load_session({"cwd": str(tmp_path)}))
@@ -1067,14 +1067,14 @@ class _FakeRequest:
 
 def _login_status(monkeypatch: Any, payload: dict[str, Any]) -> tuple[_RecordingState, Any]:
     from kiro_crew import model_registry
-    from kiro_crew.dashboard.handlers import myiq_login
+    from kiro_crew.dashboard.handlers import saokhue_login
 
     monkeypatch.setattr(model_registry, "_ADVERTISED_MODELS", {})
     monkeypatch.setattr(model_registry, "_ADVERTISED_META", {})
     monkeypatch.setattr(model_registry, "persist_advertised_models", lambda: None)
-    monkeypatch.setattr(myiq_login, "_build_status_sync", lambda **_k: dict(payload))
+    monkeypatch.setattr(saokhue_login, "_build_status_sync", lambda **_k: dict(payload))
     state = _RecordingState()
-    asyncio.run(myiq_login._status(_FakeRequest(state)))  # type: ignore[arg-type]
+    asyncio.run(saokhue_login._status(_FakeRequest(state)))  # type: ignore[arg-type]
     return state, model_registry
 
 
@@ -1086,14 +1086,14 @@ def test_signing_in_hands_the_account_models_to_the_chat_picker(monkeypatch: Any
         {"authenticated": True, "models": ["model-a", "saokhue-default", "vendor/model-b"]},
     )
 
-    assert registry.advertised_models("myiq") == ["model-a", "vendor/model-b"]
+    assert registry.advertised_models("saokhue") == ["model-a", "vendor/model-b"]
     assert state.frames == [(MODELS_CHANGED_EVENT, {})]
 
 
 def test_a_signed_out_status_leaves_the_picker_list_alone(monkeypatch: Any) -> None:
     state, registry = _login_status(monkeypatch, {"authenticated": False, "models": ["model-a"]})
 
-    assert registry.advertised_models("myiq") == []
+    assert registry.advertised_models("saokhue") == []
     assert state.frames == []
 
 
@@ -1101,7 +1101,7 @@ _FUNCTION_NAME_RULE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
 
 def test_an_app_server_tool_is_named_within_the_function_name_rule() -> None:
-    from kiro_crew.myiq_cli.mcp_client import mcp_function_name
+    from kiro_crew.saokhue_cli.mcp_client import mcp_function_name
 
     assert mcp_function_name("kirocrew-core", "spawn_run") == "mcp__kirocrew-core__spawn_run"
     name = mcp_function_name("sme-connect:connect", "sme_case_get")
@@ -1110,7 +1110,7 @@ def test_an_app_server_tool_is_named_within_the_function_name_rule() -> None:
 
 
 def test_a_long_or_colliding_tool_name_stays_valid_and_distinct() -> None:
-    from kiro_crew.myiq_cli.mcp_client import mcp_function_name
+    from kiro_crew.saokhue_cli.mcp_client import mcp_function_name
 
     long_a = mcp_function_name("app:" + "s" * 40, "tool_" + "a" * 30)
     long_b = mcp_function_name("app:" + "s" * 40, "tool_" + "a" * 30 + "b")
@@ -1143,7 +1143,7 @@ def test_mounted_app_tools_reach_the_model_under_valid_names_and_map_back(
         async def close(self) -> None:
             return None
 
-    monkeypatch.setattr(myiq_server, "StdioMcpClient", _FakeMcpClient)
+    monkeypatch.setattr(saokhue_server, "StdioMcpClient", _FakeMcpClient)
     session = _bare_session(tmp_path)
     entries = [
         {"name": name, "command": "x", "args": [], "env": {}, "from_wire": False}
@@ -1205,11 +1205,11 @@ def test_every_tool_call_asks_first_and_a_refused_one_never_runs(
     asked: list[dict[str, Any]] = []
 
     async def _ask(method: str, params: dict[str, Any], **_kw: Any) -> dict[str, Any]:
-        assert method == myiq_server.METHOD_REQUEST_PERMISSION
+        assert method == saokhue_server.METHOD_REQUEST_PERMISSION
         asked.append(params)
         return {"outcome": {"outcome": "selected", "optionId": "reject-once"}}
 
-    monkeypatch.setattr(server, "_stream_myiq_turn", _turn)
+    monkeypatch.setattr(server, "_stream_saokhue_turn", _turn)
     monkeypatch.setattr(server, "send_server_request", _ask)
 
     asyncio.run(server.handle_prompt({"sessionId": session.session_id, "prompt": "go"}))

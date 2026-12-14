@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { AboutSectionContext } from '@/pages/settings/aboutSections'
-import { MyIQAboutCard, aboutRows } from './MyIQAboutCard'
+import { SaoKhueAboutCard, aboutRows } from './SaoKhueAboutCard'
 
 const DESKTOP: AboutSectionContext = {
   appVersion: '0.14.0',
@@ -15,28 +15,28 @@ const DESKTOP: AboutSectionContext = {
 const ids = (context: AboutSectionContext) => aboutRows(context).map((r) => r.id)
 const text = (testId: string): string => screen.getByTestId(testId).textContent ?? ''
 
-describe('MyIQ About card', () => {
+describe('Sao Khuê About card', () => {
   it('says what the product is built on and under which licence', () => {
-    render(<MyIQAboutCard context={DESKTOP} />)
-    expect(text('about-fork-attribution')).toContain('MyIQ là bản phát triển kế thừa (fork)')
-    expect(text('about-myiq-base')).toContain('KiroCrew v0.13.0')
-    expect(text('about-myiq-license')).toContain('Apache License 2.0')
-    expect(text('about-myiq-notice')).toContain('Copyright Amazon.com, Inc.')
-    expect(text('about-myiq-data-home')).toContain('~/.myiq')
+    render(<SaoKhueAboutCard context={DESKTOP} />)
+    expect(text('about-fork-attribution')).toContain('Sao Khuê là bản phát triển kế thừa (fork)')
+    expect(text('about-saokhue-base')).toContain('KiroCrew v0.13.0')
+    expect(text('about-saokhue-license')).toContain('Apache License 2.0')
+    expect(text('about-saokhue-notice')).toContain('Copyright Amazon.com, Inc.')
+    expect(text('about-saokhue-data-home')).toContain('~/.vpbank/saokhue')
   })
 
   it('names both versions, the platform and who ships updates on the desktop app', () => {
-    render(<MyIQAboutCard context={DESKTOP} />)
-    expect(text('about-myiq-app-version')).toContain('v0.14.0')
-    expect(text('about-myiq-gateway-version')).toContain('v0.14.0')
-    expect(text('about-myiq-platform')).toContain('Windows')
-    expect(text('about-myiq-updates')).toContain('Phân phối bởi VPBank IT')
-    expect(text('about-myiq-updates')).toContain('Tắt kiểm tra cập nhật tự động')
+    render(<SaoKhueAboutCard context={DESKTOP} />)
+    expect(text('about-saokhue-app-version')).toContain('v0.14.0')
+    expect(text('about-saokhue-gateway-version')).toContain('v0.14.0')
+    expect(text('about-saokhue-platform')).toContain('Windows')
+    expect(text('about-saokhue-updates')).toContain('Phân phối bởi VPBank IT')
+    expect(text('about-saokhue-updates')).toContain('Tắt kiểm tra cập nhật tự động')
   })
 
   it('says only that updates are off when no owner is named', () => {
-    render(<MyIQAboutCard context={{ ...DESKTOP, updatesManagedBy: '' }} />)
-    expect(text('about-myiq-updates')).toMatch(/^Cập nhậtTắt kiểm tra cập nhật tự động$/)
+    render(<SaoKhueAboutCard context={{ ...DESKTOP, updatesManagedBy: '' }} />)
+    expect(text('about-saokhue-updates')).toMatch(/^Cập nhậtTắt kiểm tra cập nhật tự động$/)
   })
 
   it('leaves out what a browser tab does not know', () => {

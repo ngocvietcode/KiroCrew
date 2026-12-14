@@ -34,8 +34,8 @@ from kiro_crew.dashboard.routes import (
     local_authorization,
     memory,
     messaging,
-    myiq,
     realtime,
+    saokhue,
     sessions,
     shared_crew,
     skills,
@@ -61,7 +61,7 @@ _REGISTRARS: tuple[tuple[str, object], ...] = (
     ("browser_live", browser_live.register),
     ("shared_crew", shared_crew.register),
     ("crew_api", crew_api.register),
-    ("myiq", myiq.register),
+    ("saokhue", saokhue.register),
     ("local_authorization", local_authorization.register),
 )
 

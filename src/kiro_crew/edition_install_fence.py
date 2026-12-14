@@ -8,8 +8,8 @@ _resolved_install_root_targets``). This adds the same tree to
 judges is refused too, including one served by an MCP server that runs outside the
 sandbox. Reads stay allowed.
 
-LTS builds, and every packaged build of the MyIQ fork
-(:func:`kiro_crew.myiq_permission_surface.fences_install_tree`), whose permission
+LTS builds, and every packaged build of the Sao Khuê fork
+(:func:`kiro_crew.saokhue_permission_surface.fences_install_tree`), whose permission
 surface is that installed code. Not governable: no config, environment or policy value
 turns it off. An editable or from-source checkout has no packaged install tree, so
 nothing is added there in either edition.
@@ -47,9 +47,9 @@ def install_root_write(path_str: str, base_dir: str | None = None) -> bool:
 
 
 def _fenced() -> bool:
-    """Whether this build fences its install tree: LTS, or the MyIQ fork."""
+    """Whether this build fences its install tree: LTS, or the Sao Khuê fork."""
     if is_lts():
         return True
-    from kiro_crew.myiq_permission_surface import fences_install_tree
+    from kiro_crew.saokhue_permission_surface import fences_install_tree
 
     return fences_install_tree()

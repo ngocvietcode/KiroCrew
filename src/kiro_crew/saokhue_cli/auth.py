@@ -1,6 +1,6 @@
-"""Sign-in for ``myiq-cli``: stored credentials, OIDC endpoints, and each login flow.
+"""Sign-in for ``saokhue-cli``: stored credentials, OIDC endpoints, and each login flow.
 
-An owner of :mod:`kiro_crew.acp.myiq_server`; it never imports that facade.
+An owner of :mod:`kiro_crew.acp.saokhue_server`; it never imports that facade.
 """
 
 from __future__ import annotations
@@ -23,9 +23,8 @@ from pathlib import Path
 from typing import Any
 
 from kiro_crew.config.paths import config_dir
-from kiro_crew.myiq_cli.base import (
+from kiro_crew.saokhue_cli.base import (
     DEFAULT_FALLBACK_MODEL,
-    DEFAULT_MYIQ_BASE_URL,
     DEFAULT_OIDC_AUTHORIZE_URL,
     DEFAULT_OIDC_CLIENT_ID,
     DEFAULT_OIDC_DEVICE_AUTH_URL,
@@ -34,11 +33,12 @@ from kiro_crew.myiq_cli.base import (
     DEFAULT_OIDC_SCOPE,
     DEFAULT_OIDC_TOKEN_URL,
     DEFAULT_OIDC_USERINFO_URL,
-    myiq_auth_path,
+    DEFAULT_SAOKHUE_BASE_URL,
+    saokhue_auth_path,
 )
-from kiro_crew.myiq_cli.tls import _urlopen_resilient
+from kiro_crew.saokhue_cli.tls import _urlopen_resilient
 
-logger = logging.getLogger("kiro_crew.acp.myiq_server")
+logger = logging.getLogger("kiro_crew.acp.saokhue_server")
 
 
 _NON_CHAT_MODEL_SUBSTRINGS: tuple[str, ...] = (
@@ -87,10 +87,10 @@ def _match_listed_model(requested: str, available_models: list[str]) -> str:
     return ""
 
 
-def _select_valid_myiq_model(
+def _select_valid_saokhue_model(
     requested: str, available_models: list[str], env_model: str = ""
 ) -> str:
-    """Resolve *requested* against *available_models* so unserved Kiro model IDs or 'auto' fall back to a real MyIQ model."""
+    """Resolve *requested* against *available_models* so unserved Kiro model IDs or 'auto' fall back to a real Sao Khuê model."""
     req = (requested or "").strip()
     if req in ("auto", DEFAULT_FALLBACK_MODEL):
         req = ""
@@ -116,24 +116,24 @@ def _select_valid_myiq_model(
 
 
 def _persist_preferred_model(model_id: str, environ: dict[str, str] | None = None) -> None:
-    """Save *model_id* as ``default_model`` in ``~/.myiq-cli/auth.json`` so Mates and future sessions inherit it."""
+    """Save *model_id* as ``default_model`` in ``~/.saokhue-cli/auth.json`` so Mates and future sessions inherit it."""
     clean = (model_id or "").strip()
     if not clean or clean in ("auto", DEFAULT_FALLBACK_MODEL):
         return
     try:
-        auth = load_myiq_user_auth(environ, auto_refresh=False)
+        auth = load_saokhue_user_auth(environ, auto_refresh=False)
         if not auth:
             return
         if auth.get("default_model") != clean:
             auth["default_model"] = clean
-            save_myiq_user_auth(auth, environ)
+            save_saokhue_user_auth(auth, environ)
     except Exception:
         logger.debug("Could not persist preferred model %s to auth.json", clean, exc_info=True)
 
 
-def save_myiq_user_auth(auth_data: dict[str, Any], environ: dict[str, str] | None = None) -> Path:
-    """Persist per-user login state to ``~/.myiq-cli/auth.json`` with 0600 permissions."""
-    path = myiq_auth_path(environ)
+def save_saokhue_user_auth(auth_data: dict[str, Any], environ: dict[str, str] | None = None) -> Path:
+    """Persist per-user login state to ``~/.saokhue-cli/auth.json`` with 0600 permissions."""
+    path = saokhue_auth_path(environ)
     path.parent.mkdir(parents=True, exist_ok=True)
     with contextlib.suppress(OSError):
         os.chmod(path.parent, 0o700)
@@ -149,9 +149,9 @@ def save_myiq_user_auth(auth_data: dict[str, Any], environ: dict[str, str] | Non
     return path
 
 
-def clear_myiq_user_auth(environ: dict[str, str] | None = None) -> bool:
-    """Delete ``~/.myiq-cli/auth.json``. Return True if a credential file was removed."""
-    path = myiq_auth_path(environ)
+def clear_saokhue_user_auth(environ: dict[str, str] | None = None) -> bool:
+    """Delete ``~/.saokhue-cli/auth.json``. Return True if a credential file was removed."""
+    path = saokhue_auth_path(environ)
     try:
         if path.is_file():
             path.unlink()
@@ -191,11 +191,11 @@ def resolve_oidc_endpoints(
 ) -> dict[str, str]:
     """Resolve OIDC / OAuth2 endpoints and client_id (defaults to VPBank IdP ``app:test-crew``)."""
     env = os.environ if environ is None else environ
-    norm_base = _normalize_base_url(base_url or DEFAULT_MYIQ_BASE_URL)
+    norm_base = _normalize_base_url(base_url or DEFAULT_SAOKHUE_BASE_URL)
     parsed = urllib.parse.urlparse(norm_base)
     origin = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else ""
 
-    if origin and "vpbank.dev" not in origin and norm_base != DEFAULT_MYIQ_BASE_URL:
+    if origin and "vpbank.dev" not in origin and norm_base != DEFAULT_SAOKHUE_BASE_URL:
         default_auth = f"{origin}/api/idpOAuth/authorize"
         default_device = f"{origin}/api/idpOAuth/device/auth"
         default_token = f"{origin}/api/idpOAuth/token"
@@ -212,28 +212,28 @@ def resolve_oidc_endpoints(
 
     return {
         "authorize_url": (
-            authorize_url or env.get("MYIQ_OIDC_AUTHORIZE_URL") or default_auth
+            authorize_url or env.get("SAOKHUE_OIDC_AUTHORIZE_URL") or default_auth
         ).strip(),
         "device_auth_url": (
-            device_auth_url or env.get("MYIQ_OIDC_DEVICE_AUTH_URL") or default_device
+            device_auth_url or env.get("SAOKHUE_OIDC_DEVICE_AUTH_URL") or default_device
         ).strip(),
-        "token_url": (token_url or env.get("MYIQ_OIDC_TOKEN_URL") or default_token).strip(),
+        "token_url": (token_url or env.get("SAOKHUE_OIDC_TOKEN_URL") or default_token).strip(),
         "userinfo_url": (
-            userinfo_url or env.get("MYIQ_OIDC_USERINFO_URL") or default_userinfo
+            userinfo_url or env.get("SAOKHUE_OIDC_USERINFO_URL") or default_userinfo
         ).strip(),
-        "revoke_url": (revoke_url or env.get("MYIQ_OIDC_REVOKE_URL") or default_revoke).strip(),
-        "client_id": (client_id or env.get("MYIQ_CLIENT_ID") or DEFAULT_OIDC_CLIENT_ID).strip(),
-        "scope": (scope or env.get("MYIQ_OIDC_SCOPE") or DEFAULT_OIDC_SCOPE).strip(),
-        "resource": (resource or env.get("MYIQ_OIDC_RESOURCE") or default_resource).strip(),
+        "revoke_url": (revoke_url or env.get("SAOKHUE_OIDC_REVOKE_URL") or default_revoke).strip(),
+        "client_id": (client_id or env.get("SAOKHUE_CLIENT_ID") or DEFAULT_OIDC_CLIENT_ID).strip(),
+        "scope": (scope or env.get("SAOKHUE_OIDC_SCOPE") or DEFAULT_OIDC_SCOPE).strip(),
+        "resource": (resource or env.get("SAOKHUE_OIDC_RESOURCE") or default_resource).strip(),
     }
 
 
-def refresh_myiq_user_token(
+def refresh_saokhue_user_token(
     auth_data: dict[str, Any], environ: dict[str, str] | None = None
 ) -> dict[str, Any]:
     """Refresh ``access_token`` using ``refresh_token`` when ``token_url`` is configured."""
     refresh_tok = str(auth_data.get("refresh_token") or "").strip()
-    base_url = str(auth_data.get("base_url") or DEFAULT_MYIQ_BASE_URL).rstrip("/")
+    base_url = str(auth_data.get("base_url") or DEFAULT_SAOKHUE_BASE_URL).rstrip("/")
     token_url = str(auth_data.get("token_url") or DEFAULT_OIDC_TOKEN_URL).strip()
     if not refresh_tok or not token_url:
         return auth_data
@@ -276,18 +276,18 @@ def refresh_myiq_user_token(
                     updated["id_token"] = str(res["id_token"]).strip()
                 if res.get("expires_in"):
                     updated["expires_at"] = int(time.time()) + int(res["expires_in"])
-                save_myiq_user_auth(updated, environ)
+                save_saokhue_user_auth(updated, environ)
                 return updated
     except Exception:
         logger.debug("Token refresh against %s failed", token_url, exc_info=True)
     return auth_data
 
 
-def load_myiq_user_auth(
+def load_saokhue_user_auth(
     environ: dict[str, str] | None = None, *, auto_refresh: bool = True
 ) -> dict[str, Any]:
-    """Load per-user login state from ``~/.myiq-cli/auth.json``, refreshing if near expiry."""
-    path = myiq_auth_path(environ)
+    """Load per-user login state from ``~/.saokhue-cli/auth.json``, refreshing if near expiry."""
+    path = saokhue_auth_path(environ)
     try:
         if not path.is_file():
             return {}
@@ -302,7 +302,7 @@ def load_myiq_user_auth(
         try:
             expires_at = float(data["expires_at"])
             if time.time() >= (expires_at - 60.0):
-                data = refresh_myiq_user_token(data, environ)
+                data = refresh_saokhue_user_token(data, environ)
         except (TypeError, ValueError):
             pass
     return data
@@ -329,45 +329,45 @@ def _load_dotenv_into_dict() -> dict[str, str]:
             if key:
                 out[key] = val
     except Exception:
-        logger.debug("Failed to read .env for myiq config", exc_info=True)
+        logger.debug("Failed to read .env for saokhue config", exc_info=True)
     return out
 
 
 def _normalize_base_url(raw_url: str) -> str:
-    base_url = (raw_url or DEFAULT_MYIQ_BASE_URL).strip().rstrip("/")
+    base_url = (raw_url or DEFAULT_SAOKHUE_BASE_URL).strip().rstrip("/")
     if base_url.endswith("/v1"):
         base_url = base_url[:-3].rstrip("/")
-    return base_url or DEFAULT_MYIQ_BASE_URL
+    return base_url or DEFAULT_SAOKHUE_BASE_URL
 
 
-def resolve_myiq_settings(environ: dict[str, str] | None = None) -> tuple[str, str, str, float]:
+def resolve_saokhue_settings(environ: dict[str, str] | None = None) -> tuple[str, str, str, float]:
     """Return ``(base_url, access_token, default_model, timeout_secs)`` from user login or env."""
     env = dict(_load_dotenv_into_dict())
     env.update(os.environ if environ is None else environ)
-    user_auth = load_myiq_user_auth(env)
+    user_auth = load_saokhue_user_auth(env)
 
     raw_url = (
-        env.get("MYIQ_BASE_URL")
-        or env.get("MYIQ_PROXY_URL")
+        env.get("SAOKHUE_BASE_URL")
+        or env.get("SAOKHUE_PROXY_URL")
         or str(user_auth.get("base_url") or "")
         or env.get("OPENAI_BASE_URL")
         or env.get("OPENAI_API_BASE")
-        or DEFAULT_MYIQ_BASE_URL
+        or DEFAULT_SAOKHUE_BASE_URL
     ).strip()
     base_url = _normalize_base_url(raw_url)
 
     access_token = (
         str(user_auth.get("access_token") or user_auth.get("token") or "").strip()
-        or (env.get("MYIQ_ACCESS_TOKEN") or "").strip()
-        or (env.get("MYIQ_API_KEY") or "").strip()
+        or (env.get("SAOKHUE_ACCESS_TOKEN") or "").strip()
+        or (env.get("SAOKHUE_API_KEY") or "").strip()
         or (env.get("OPENAI_API_KEY") or "").strip()
     )
 
-    default_model = (env.get("MYIQ_MODEL") or "").strip() or str(
+    default_model = (env.get("SAOKHUE_MODEL") or "").strip() or str(
         user_auth.get("default_model") or ""
     ).strip()
     try:
-        timeout_secs = float(env.get("MYIQ_TIMEOUT") or user_auth.get("timeout") or 300.0)
+        timeout_secs = float(env.get("SAOKHUE_TIMEOUT") or user_auth.get("timeout") or 300.0)
     except (TypeError, ValueError):
         timeout_secs = 300.0
     return base_url, access_token, default_model, max(10.0, timeout_secs)
@@ -439,7 +439,7 @@ def _extract_token_from_response(
         for cookie_hdr in set_cookies:
             for part in cookie_hdr.split(";"):
                 k, _, v = part.strip().partition("=")
-                if k.strip().lower() in ("token", "access_token", "myiq_token") and v.strip():
+                if k.strip().lower() in ("token", "access_token", "saokhue_token") and v.strip():
                     access_token = v.strip().strip('"')
                     break
 
@@ -574,7 +574,7 @@ def login_with_password(
     timeout_secs: float = 30.0,
     environ: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Authenticate a user with ``username`` and ``password`` against MyIQ and save ``auth.json``."""
+    """Authenticate a user with ``username`` and ``password`` against Sao Khuê and save ``auth.json``."""
     norm_url = _normalize_base_url(base_url)
     endpoints = (
         [login_endpoint]
@@ -668,7 +668,7 @@ def login_with_password(
         if probed_email and not resolved_email:
             resolved_email = probed_email
 
-    chosen_model = default_model.strip() or (_select_valid_myiq_model("", models) if models else "")
+    chosen_model = default_model.strip() or (_select_valid_saokhue_model("", models) if models else "")
     auth_record: dict[str, Any] = {
         "base_url": norm_url,
         "access_token": access_token,
@@ -680,7 +680,7 @@ def login_with_password(
         "default_model": chosen_model,
         "models": models,
     }
-    save_myiq_user_auth(auth_record, environ)
+    save_saokhue_user_auth(auth_record, environ)
     return auth_record
 
 
@@ -720,7 +720,7 @@ def login_with_token(
                     f"Token rejected by {norm_url}/v1/models (HTTP {exc.code})."
                 ) from exc
 
-    chosen_model = default_model.strip() or (_select_valid_myiq_model("", models) if models else "")
+    chosen_model = default_model.strip() or (_select_valid_saokhue_model("", models) if models else "")
     auth_record: dict[str, Any] = {
         "base_url": norm_url,
         "access_token": clean_tok,
@@ -732,7 +732,7 @@ def login_with_token(
         "default_model": chosen_model,
         "models": models,
     }
-    save_myiq_user_auth(auth_record, environ)
+    save_saokhue_user_auth(auth_record, environ)
     return auth_record
 
 
@@ -799,7 +799,7 @@ def login_with_browser_sso(
                 result_box["error"] = err
                 self._send_html(
                     400,
-                    f"<h3>MyIQ CLI Sign-In Failed</h3><p>{err}</p>",
+                    f"<h3>Sao Khuê CLI Sign-In Failed</h3><p>{err}</p>",
                 )
                 done_event.set()
                 return True
@@ -825,8 +825,8 @@ def login_with_browser_sso(
                 ).strip()
                 self._send_html(
                     200,
-                    "<h2>MyIQ CLI Sign-In Successful</h2>"
-                    "<p>You are now signed in. You may close this browser tab and return to MyIQ.</p>",
+                    "<h2>Sao Khuê CLI Sign-In Successful</h2>"
+                    "<p>You are now signed in. You may close this browser tab and return to Sao Khuê.</p>",
                 )
                 done_event.set()
                 return True
@@ -841,9 +841,9 @@ def login_with_browser_sso(
             # If the SSO provider returned the token in the URL hash fragment (#access_token=...),
             # serve a small bridge script that redirects the fragment query to /callback.
             bridge_html = """<!doctype html>
-<html><head><meta charset="utf-8"><title>MyIQ CLI Sign-In</title></head>
+<html><head><meta charset="utf-8"><title>Sao Khuê CLI Sign-In</title></head>
 <body style="font-family: sans-serif; padding: 2rem;">
-<h3>Completing MyIQ CLI sign-in...</h3>
+<h3>Completing Sao Khuê CLI sign-in...</h3>
 <script>
 (function() {
   var hash = window.location.hash ? window.location.hash.substring(1) : "";
@@ -905,7 +905,7 @@ def login_with_browser_sso(
     srv_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     srv_thread.start()
     try:
-        print(f"\nOpening browser for MyIQ OAuth2 sign-in:\n  {full_auth_url}\n", flush=True)
+        print(f"\nOpening browser for Sao Khuê OAuth2 sign-in:\n  {full_auth_url}\n", flush=True)
         if open_browser:
             with contextlib.suppress(Exception):
                 webbrowser.open(full_auth_url)
@@ -983,7 +983,7 @@ def login_with_browser_sso(
     with contextlib.suppress(Exception):
         models = _query_models_endpoint_sync(norm_url, access_token, timeout_secs=10.0)
 
-    chosen_model = default_model.strip() or (_select_valid_myiq_model("", models) if models else "")
+    chosen_model = default_model.strip() or (_select_valid_saokhue_model("", models) if models else "")
     auth_record: dict[str, Any] = {
         "base_url": norm_url,
         "access_token": access_token,
@@ -1003,7 +1003,7 @@ def login_with_browser_sso(
         "default_model": chosen_model,
         "models": models,
     }
-    save_myiq_user_auth(auth_record, environ)
+    save_saokhue_user_auth(auth_record, environ)
     return auth_record
 
 
@@ -1111,7 +1111,7 @@ def poll_device_code_once(
 
     Returns ``{"status": "pending", "slow_down": bool}`` while awaiting user
     approval, or ``{"status": "authorized", "auth": auth_record}`` once the token
-    is issued and saved to ``~/.myiq-cli/auth.json``.
+    is issued and saved to ``~/.saokhue-cli/auth.json``.
     """
     norm_url = _normalize_base_url(str(pending.get("base_url") or ""))
     device_code = str(pending.get("device_code") or "").strip()
@@ -1196,7 +1196,7 @@ def poll_device_code_once(
     with contextlib.suppress(Exception):
         models = _query_models_endpoint_sync(norm_url, access_token, timeout_secs=10.0)
 
-    chosen_model = default_model or (_select_valid_myiq_model("", models) if models else "")
+    chosen_model = default_model or (_select_valid_saokhue_model("", models) if models else "")
     auth_record: dict[str, Any] = {
         "base_url": norm_url,
         "access_token": access_token,
@@ -1216,7 +1216,7 @@ def poll_device_code_once(
         "default_model": chosen_model,
         "models": models,
     }
-    save_myiq_user_auth(auth_record, environ)
+    save_saokhue_user_auth(auth_record, environ)
     return {"status": "authorized", "auth": auth_record}
 
 
@@ -1297,7 +1297,7 @@ def login_with_device_code(
     deadline = time.monotonic() + min(timeout_secs, expires_in)
 
     target_browser_url = verification_uri_complete or verification_uri
-    print("\nTo sign in to MyIQ, complete device verification in your browser:", flush=True)
+    print("\nTo sign in to Sao Khuê, complete device verification in your browser:", flush=True)
     if verification_uri:
         print(f"  Verification URL: {verification_uri}", flush=True)
     if user_code:
@@ -1390,7 +1390,7 @@ def login_with_device_code(
     with contextlib.suppress(Exception):
         models = _query_models_endpoint_sync(norm_url, access_token, timeout_secs=10.0)
 
-    chosen_model = default_model.strip() or (_select_valid_myiq_model("", models) if models else "")
+    chosen_model = default_model.strip() or (_select_valid_saokhue_model("", models) if models else "")
     auth_record: dict[str, Any] = {
         "base_url": norm_url,
         "access_token": access_token,
@@ -1410,5 +1410,5 @@ def login_with_device_code(
         "default_model": chosen_model,
         "models": models,
     }
-    save_myiq_user_auth(auth_record, environ)
+    save_saokhue_user_auth(auth_record, environ)
     return auth_record

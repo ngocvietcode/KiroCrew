@@ -406,6 +406,11 @@ is the single accessor and resolves to:
    macOS-resolved `/private/etc`), else
 2. `~/.kiro/crew` (the default).
 
+**Sao Khuê fork:** the default is `~/.vpbank/saokhue`, and `_resolve_default_home`
+first moves a `~/.myiq` home left by the MyIQ-named builds into it
+(`kiro_crew.saokhue_home_migration`; rules in
+[sao-khue-architecture](../../architecture/sao-khue-architecture.md)).
+
 The override is resolved and validated once per distinct raw value
 (`_override_home_pin`, keyed on the env string): a changed value is resolved
 afresh, while a relative or `~` value stays anchored to the cwd and `HOME` of the
@@ -1020,7 +1025,7 @@ names that test; every other report-only row gives its plain reason:
 | `memory.embedding_idle_evict_secs` | 3600 -> "auto", #36969 | reports | an hour is a deliberate idle release; a stored number is always kept, so `"auto"` (600 s on a machine with 16 GiB or less, 3600 elsewhere) reaches a fresh install and an install that adopts it. Only on a small machine (`applies`): elsewhere `"auto"` is 3600 (carries a `note`) |
 | `telemetry.retention_days` | 0 -> 30, #22397 | reports | 0 is the documented "no age limit"; adopting prunes metric shards older than 30 days, which cannot be undone (carries a `note`) |
 | `telemetry.max_total_mb` | 0 -> 100, #22397 | reports | 0 is the documented "no size limit"; adopting prunes the oldest metric shards past 100 MB, which cannot be undone (carries a `note`) |
-| `agent.mcp_registry_mode` | true -> false, myiq: mcp registry off by default | reports | true is what an account an enterprise MCP registry governs sets on purpose; while it holds, every agent-spec MCP server is withheld on MyIQ and KAS, app servers included (carries a `note`) |
+| `agent.mcp_registry_mode` | true -> false, saokhue: mcp registry off by default | reports | true is what an account an enterprise MCP registry governs sets on purpose; while it holds, every agent-spec MCP server is withheld on Sao Khuê and KAS, app servers included (carries a `note`) |
 | `instances.enabled` | false -> true, #39300 | reports | false is the owner's way to keep this gateway from opening SSH or SSM tunnels to remote crews; adopting would open them without consent. Its `note` says what the setting does and how to turn it on |
 | `memory.index.mode` | "off" -> "on", 0.16.0 | adopts | -- (only in a `config.json` whose `meta.lastTouchedVersion` stamp (`applies`) names a build before 0.16.0, its dev, rc, insider and nightly pre-releases included: those builds materialized the old default (main said 0.16.0 and still shipped `off`), and holding it makes every recall on a large store read the whole store. An `off` that a 0.16.0 release or later wrote, a hand-written one with no stamp, one that `config set`, a Settings save or `kirocrew config defaults --keep` acknowledged, and one set after the one-shot adoption are kept. `config defaults` holds every load it makes before it runs, so they adopt nothing and write nothing back, and `--keep` reaches the stored value. The gateway's stamp refresh keeps the old stamp while the adoption is due; a delta writer or a `save()` that lands between a deferred load and the adoption still restamps the file, and its `off` is then kept. The ledger is written before the config, so a failure after the ledger write (a disk error between the two writes) is not retried; `doctor` and `kirocrew config defaults` still list the drift and `--adopt` applies it. Replaced once, with the restore command in the load-path warning: a pre-0.16 owner's deliberate `off` (the same bytes as the materialized default); a hand edit to `off` on a file still stamped pre-0.16, made before the first load; and, on a pre-release built after this change, an `off` nobody acknowledged. The base `off` is removed even where `config.local.json` supplies `off`; the overlay still runs. A stable 0.16.0 promoted from a candidate's rc-stamped bytes (`release.yml` `promote_mode`) carries the same pre-release limit) |
 
@@ -1919,17 +1924,17 @@ per-person limits at the Crew's. Every switch that changes behaviour is off by
 default. Defaults and meanings: [shared-crew.md](shared-crew.md) section 4, Defaults
 and API.
 
-## MyIQ CLI sign-in (`myiq`)
+## Sao Khuê CLI sign-in (`saokhue`)
 
-`config/sections_myiq.py` owns the section (`base_url`, `client_id`, both
-`restart=True`); `myiq_backend.export_myiq_settings` carries it out.
+`config/sections_saokhue.py` owns the section (`base_url`, `client_id`, both
+`restart=True`); `saokhue_backend.export_saokhue_settings` carries it out.
 `cli_server._gateway()` calls it right after `KiroCrewConfig.load()`: each non-empty
-value becomes `MYIQ_BASE_URL` / `MYIQ_CLIENT_ID` in `os.environ` unless that
-variable is already set, so the dashboard sign-in handlers and every `myiq_server`
+value becomes `SAOKHUE_BASE_URL` / `SAOKHUE_CLIENT_ID` in `os.environ` unless that
+variable is already set, so the dashboard sign-in handlers and every `saokhue_server`
 child (whose environment passes these names through,
-`acp/harness/myiq.py::_MYIQ_ENV_KEYS`) read them where they already looked.
+`acp/harness/saokhue.py::_SAOKHUE_ENV_KEYS`) read them where they already looked.
 Precedence is environment, then `config.json`, then the built-in default (the VPBank
-test portal and client `app:test-crew`, `myiq_cli/base.py`). A `base_url` that is not
+test portal and client `app:test-crew`, `saokhue_cli/base.py`). A `base_url` that is not
 an `http(s)` address with a host is dropped at load with a warning. The section holds
 no secret. A change needs a gateway restart: nothing re-reads it while running.
 
@@ -1999,7 +2004,7 @@ behaviour. Every key is `restart=True`: the proxy is decided once, at gateway st
   offers; an unreachable upstream is 502. At most 256 tunnels at once (503 beyond). No log
   line carries a header value, password or token (`test_no_log_call_in_the_proxy_touches_a_secret`).
 - **Dashboard API** (`dashboard/handlers/network_proxy.py`, routes in
-  `dashboard/routes/myiq.py`, registered last in `_REGISTRARS`). All three are owner
+  `dashboard/routes/saokhue.py`, registered last in `_REGISTRARS`). All three are owner
   only (403 `owner_only` otherwise) and audited to SEL without values.
   `GET /api/network/proxy` answers the saved keys, `has_password` (whether the vault
   holds the entry `proxy_password` names; the password is never returned),
@@ -2014,13 +2019,13 @@ behaviour. Every key is `restart=True`: the proxy is decided once, at gateway st
   password when none is typed; `auth` picks the sign-in like `proxy_auth`), answering
   `outcome` `ok` (with the `scheme` that signed in), `rejected` (with the schemes the
   proxy offers), `refused`, `unreachable`, `timeout` or `bad_response`.
-- **Dashboard UI.** Not in core: the MyIQ edition (`editions/myiq/`, composed by
-  `packaging/build-myiq.sh` through the Overview status-card seam) draws a Company
+- **Dashboard UI.** Not in core: the Sao Khuê edition (`editions/saokhue/`, composed by
+  `packaging/build-saokhue.sh` through the Overview status-card seam) draws a Company
   proxy card that opens the settings dialog. A stock build has no UI for these keys.
 - **Company CA for children** (`ca_bundle_env.export_for_children`, called by
   `cli_server._gateway()` just before the proxy starts, at every gateway start whether
   or not `proxy_enabled` is on). It writes the system certificates to
-  `~/.myiq-cli/system-ca-bundle.pem` and names that file in each CA variable that is
+  `~/.saokhue-cli/system-ca-bundle.pem` and names that file in each CA variable that is
   still unset, so every child inherits it: `NODE_EXTRA_CA_CERTS` on every platform (Node
   adds it to its own CAs), and on Windows also `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and
   `AWS_CA_BUNDLE`. Those three replace a client's default CAs, so they are set only

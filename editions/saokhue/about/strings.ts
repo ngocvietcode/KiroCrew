@@ -1,5 +1,5 @@
 /**
- * What the MyIQ About card says. Vietnamese for every interface language: the
+ * What the Sao Khuê About card says. Vietnamese for every interface language: the
  * edition is VPBank's own, and these lines describe the product and its legal
  * origin rather than a control to translate.
  */
@@ -21,8 +21,8 @@ export const LICENSE_NAME = 'Apache License 2.0'
 /** Required by the licence: the upstream notice stays with every copy. */
 export const UPSTREAM_NOTICE = 'Copyright Amazon.com, Inc. or its affiliates'
 
-/** The default data home; `MYIQ_HOME` (or `KIROCREW_HOME`) overrides it. */
-export const DATA_HOME = '~/.myiq'
+/** The default data home; `SAOKHUE_HOME` (or `KIROCREW_HOME`) overrides it. */
+export const DATA_HOME = '~/.vpbank/saokhue'
 
 export const LABELS = {
   product: 'Sản phẩm',
@@ -40,7 +40,7 @@ export const ATTRIBUTION =
   `${PRODUCT} là bản phát triển kế thừa (fork) từ dự án mã nguồn mở ${UPSTREAM_NAME}, ` +
   `được phân phối và cấp phép theo ${LICENSE_NAME}.`
 
-export const DATA_HOME_NOTE = 'đổi bằng biến môi trường MYIQ_HOME'
+export const DATA_HOME_NOTE = 'đổi bằng biến môi trường SAOKHUE_HOME'
 export const NOTICE_NOTE = 'tệp LICENSE và NOTICE đi kèm bản cài đặt'
 export const UPDATES_OFF = 'Tắt kiểm tra cập nhật tự động'
 export const UPDATES_MANAGED_BY = (owner: string): string => `Phân phối bởi ${owner}`

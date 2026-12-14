@@ -29,9 +29,9 @@ from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_KAS,
     ACP_BACKEND_KIRO,
     ACP_BACKEND_MIMOCODE,
-    ACP_BACKEND_MYIQ,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
+    ACP_BACKEND_SAOKHUE,
     ACP_BACKEND_STRANDS,
 )
 
@@ -82,7 +82,7 @@ ACP_BACKENDS_MODEL_VIA_CONFIG_OPTION = frozenset(
         ACP_BACKEND_PI,
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
-        ACP_BACKEND_MYIQ,
+        ACP_BACKEND_SAOKHUE,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_COPILOT,
         ACP_BACKEND_ANTIGRAVITY,
@@ -563,7 +563,7 @@ ACP_BACKENDS_ADVERTISED_MODEL_SELECTION = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_COPILOT,
-        ACP_BACKEND_MYIQ,
+        ACP_BACKEND_SAOKHUE,
         ACP_BACKEND_MIMOCODE,
         ACP_BACKEND_ANTIGRAVITY,
     }
@@ -752,7 +752,7 @@ _MODEL_REGISTRY_NAMESPACE_BY_BACKEND: dict = {
     # strands gets its own key: its ids are ``provider/model`` strings (or bare
     # Bedrock ids) the Strands CLI resolves, a vocabulary no other harness serves.
     ACP_BACKEND_STRANDS: "strands",
-    ACP_BACKEND_MYIQ: "myiq",
+    ACP_BACKEND_SAOKHUE: "saokhue",
     ACP_BACKEND_ANTIGRAVITY: "antigravity",
 }
 

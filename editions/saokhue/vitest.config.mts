@@ -2,7 +2,7 @@
  * Runs the edition's tests with the core's test setup (happy-dom, the i18n
  * init, msw) by reusing website/vite.config.ts and pointing it at this folder.
  *
- *   cd website && npx vitest run --config ../editions/myiq/vitest.config.mts
+ *   cd website && npx vitest run --config ../editions/saokhue/vitest.config.mts
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

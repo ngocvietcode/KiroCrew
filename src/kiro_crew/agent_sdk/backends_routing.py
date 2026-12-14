@@ -34,9 +34,9 @@ from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_KAS,
     ACP_BACKEND_KIRO,
     ACP_BACKEND_MIMOCODE,
-    ACP_BACKEND_MYIQ,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
+    ACP_BACKEND_SAOKHUE,
     ACP_BACKEND_STRANDS,
 )
 
@@ -104,12 +104,12 @@ from kiro_crew.agent_sdk.backends import (
 #   refused and left no file. No MCP server is mounted, only that built-in ``read``
 #   is named ``fs_read`` (``acp._dispatch.is_strands_side_read``), and every other
 #   call is refused before the gate (``side_read_only_refusal``).
-# * myiq: its harness is Crew's own ``acp/myiq_server.py``, which keeps no allow list
+# * saokhue: its harness is Crew's own ``acp/saokhue_server.py``, which keeps no allow list
 #   and asks before every call it runs, built-in or MCP
 #   (``ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE``). It runs under the derived
 #   ``<agent>--readonly`` spec, as kiro-cli does, and stamps each call's
 #   ``_meta.kiro.toolName``. Replayed from the server's own frames
-#   (``test_side_readonly_myiq.py``): ``fs_read`` and a read-only shell command are
+#   (``test_side_readonly_saokhue.py``): ``fs_read`` and a read-only shell command are
 #   approved; writes, edits, a writing or executing shell command, an MCP tool named
 #   ``fs_read`` and a read of a credential file are refused. Its ``grep`` and
 #   ``glob`` state ``kind="search"``, which the READ_ONLY gate does not take, so
@@ -134,7 +134,7 @@ ACP_BACKENDS_SIDE_READONLY = frozenset(
         ACP_BACKEND_GOOSE,
         ACP_BACKEND_DEEPSEEK,
         ACP_BACKEND_STRANDS,
-        ACP_BACKEND_MYIQ,
+        ACP_BACKEND_SAOKHUE,
     }
 )
 
@@ -164,11 +164,11 @@ ACP_BACKENDS_META_IDENTITY: FrozenSet[str] = frozenset({ACP_BACKEND_GOOSE})
 # Backends whose harness is Kiro Crew's own installed code, which asks
 # ``session/request_permission`` before every tool call it runs and keeps no allow list
 # of its own, so its permission surface is Crew-governed exactly while that code is on
-# the install-tree write fence (``myiq_permission_surface.permission_surface_fenced``).
+# the install-tree write fence (``saokhue_permission_surface.permission_surface_fenced``).
 # Read by ``AcpClient._permission_surface_governed``, the precondition a member DM
 # session's session-control and crew-panel mounts ask on a backend whose routing is not
 # enforced; claude meets the same precondition through the settings file Crew seeds.
-ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE: FrozenSet[str] = frozenset({ACP_BACKEND_MYIQ})
+ACP_BACKENDS_CREW_OWNED_PERMISSION_SURFACE: FrozenSet[str] = frozenset({ACP_BACKEND_SAOKHUE})
 
 # Backends whose ``session/request_permission`` names no ``kind`` and whose
 # tool_call ``kind`` is SAFE to carry onto the permission event, so the gate's
@@ -535,7 +535,7 @@ class Routing(str, Enum):
 ACP_BACKEND_ROUTING: dict = {
     ACP_BACKEND_KIRO: Routing.AGENT_SPEC,
     ACP_BACKEND_KAS: Routing.AGENT_SPEC,
-    ACP_BACKEND_MYIQ: Routing.AGENT_SPEC,
+    ACP_BACKEND_SAOKHUE: Routing.AGENT_SPEC,
     # Declared, not enforced: only the starting mode is read back
     # (``_pin_claude_starting_mode``), never the rest of the seeded settings, and
     # ``SEEDED_SETTINGS`` is outside ``tool_gate.ENFORCED_ROUTINGS``, so a claude

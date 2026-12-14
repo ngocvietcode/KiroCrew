@@ -1,6 +1,6 @@
-"""Certificate trust for ``myiq-cli``: the system CA bundle and verified requests.
+"""Certificate trust for ``saokhue-cli``: the system CA bundle and verified requests.
 
-An owner of :mod:`kiro_crew.acp.myiq_server`; it never imports that facade.
+An owner of :mod:`kiro_crew.acp.saokhue_server`; it never imports that facade.
 """
 
 from __future__ import annotations
@@ -15,9 +15,9 @@ from collections.abc import MutableMapping
 from pathlib import Path
 from typing import Any
 
-from kiro_crew.myiq_cli.base import myiq_cli_home
+from kiro_crew.saokhue_cli.base import saokhue_cli_home
 
-logger = logging.getLogger("kiro_crew.acp.myiq_server")
+logger = logging.getLogger("kiro_crew.acp.saokhue_server")
 
 
 def _is_ssl_cert_error(exc: BaseException) -> bool:
@@ -130,7 +130,7 @@ def ensure_system_ca_bundle(environ: MutableMapping[str, str] | None = None) -> 
         return None
 
     try:
-        bundle_dir = myiq_cli_home()
+        bundle_dir = saokhue_cli_home()
         bundle_dir.mkdir(parents=True, exist_ok=True)
         bundle_path = bundle_dir / "system-ca-bundle.pem"
         combined = "\n".join(pem_blocks) + "\n"
@@ -170,8 +170,8 @@ def _build_system_ssl_context() -> ssl.SSLContext:
 
 
 def _tls_verification_disabled() -> bool:
-    """Whether the operator turned certificate checks off with ``MYIQ_SSL_VERIFY=0``."""
-    return os.environ.get("MYIQ_SSL_VERIFY", "").strip().lower() in ("0", "false", "no")
+    """Whether the operator turned certificate checks off with ``SAOKHUE_SSL_VERIFY=0``."""
+    return os.environ.get("SAOKHUE_SSL_VERIFY", "").strip().lower() in ("0", "false", "no")
 
 
 def _aiohttp_ssl() -> Any:
@@ -186,7 +186,7 @@ def _warn_untrusted_certificate(exc: BaseException, url: str) -> None:
     if _is_ssl_cert_error(exc):
         host = urllib.parse.urlsplit(url).hostname or url
         logger.warning(
-            "MyIQ: the certificate of %s is not trusted, so the request was not sent. "
+            "Sao Khuê: the certificate of %s is not trusted, so the request was not sent. "
             "Install the issuing CA in the system certificate store.",
             host,
         )
@@ -195,7 +195,7 @@ def _warn_untrusted_certificate(exc: BaseException, url: str) -> None:
 def _urlopen_resilient(req: urllib.request.Request | str, timeout: float = 15.0) -> Any:
     """Open *req* via ``urllib.request.urlopen``, verified against the system CA store.
 
-    A certificate failure propagates. Only ``MYIQ_SSL_VERIFY=0`` turns the check off.
+    A certificate failure propagates. Only ``SAOKHUE_SSL_VERIFY=0`` turns the check off.
     """
     if _tls_verification_disabled():
         return urllib.request.urlopen(

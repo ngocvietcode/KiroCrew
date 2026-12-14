@@ -138,7 +138,7 @@ def _load_existing_config(
 
 # Spec files an install from before the product was renamed left in the agents
 # directory, under their on-disk names.
-_LEGACY_MYIQ_AGENT_FILES = frozenset(
+_LEGACY_SAOKHUE_AGENT_FILES = frozenset(
     {
         "saokhue-lite.json",
         "saokhue-guest.json",
@@ -176,7 +176,7 @@ def migrate_agent_specs() -> int:
     # JSON only, deliberately: this is a rewrite pass, and a markdown spec is
     # never rewritten by Kiro Crew. A bookkeeping key in a markdown
     # frontmatter is the author's to remove.
-    for legacy_name in _LEGACY_MYIQ_AGENT_FILES:
+    for legacy_name in _LEGACY_SAOKHUE_AGENT_FILES:
         legacy_path = agents_dir / legacy_name
         if legacy_path.is_file() and _spec_path_is_safe(legacy_path, agents_dir):
             try:

@@ -562,9 +562,9 @@ def _read_backend_choice(
         return governance_floor_backend()
     value = backend_from_stored(agent_data.get(key))
     if key == _MEMBER_HARNESS_KEY:
-        from kiro_crew.myiq_backend import follow_myiq_primary
+        from kiro_crew.saokhue_backend import follow_saokhue_primary
 
-        value = follow_myiq_primary(backend_from_stored(agent_data.get("acp_backend")), value)
+        value = follow_saokhue_primary(backend_from_stored(agent_data.get("acp_backend")), value)
     if value is None and key == _MEMBER_HARNESS_KEY and inherit is not None:
         from kiro_crew.agent_sdk.backends import crewmate_inherited_backend
 

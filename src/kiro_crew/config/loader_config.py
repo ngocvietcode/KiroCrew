@@ -109,11 +109,11 @@ from kiro_crew.config.sections import (
     MemoryStoreConfig,
     MessagingConfig,
     MonitoringConfig,
-    MyIQConfig,
     NetworkConfig,
     PowerConfig,
     PublishConfig,
     ResourceLimitsConfig,
+    SaokhueConfig,
     SessionConfig,
     SessionEnvironmentsConfig,
     SessionSummaryConfig,
@@ -225,11 +225,11 @@ class KiroCrewConfig:
             "Company proxy the gateway and its agents go through. Off by default.",
         ),
     )
-    myiq: MyIQConfig = field(
-        default_factory=MyIQConfig,
+    saokhue: SaokhueConfig = field(
+        default_factory=SaokhueConfig,
         metadata=_meta(
-            "MyIQ CLI",
-            "Where the MyIQ CLI backend signs in, and the client (app id) it signs in as.",
+            "Sao Khuê CLI",
+            "Where the Sao Khuê CLI backend signs in, and the client (app id) it signs in as.",
         ),
     )
     stt: SttConfig = field(
@@ -864,7 +864,7 @@ class KiroCrewConfig:
             "session_environments": asdict(self.session_environments),
             "telemetry": asdict(self.telemetry),
             "network": asdict(self.network),
-            "myiq": asdict(self.myiq),
+            "saokhue": asdict(self.saokhue),
             "snapshot_dir": self.snapshot_dir,
             "timezone": self.timezone,
             "auto_update": self.auto_update,

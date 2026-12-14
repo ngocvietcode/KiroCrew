@@ -1,6 +1,6 @@
-"""The wire constants, defaults, tool schemas and per-user home of ``myiq-cli``.
+"""The wire constants, defaults, tool schemas and per-user home of ``saokhue-cli``.
 
-An owner of :mod:`kiro_crew.acp.myiq_server`; it never imports that facade.
+An owner of :mod:`kiro_crew.acp.saokhue_server`; it never imports that facade.
 """
 
 from __future__ import annotations
@@ -46,10 +46,10 @@ UPDATE_TOOL_CALL_UPDATE = "tool_call_update"
 UPDATE_USAGE = "usage_update"
 
 PROTOCOL_VERSION = "2025-08-22"
-SERVER_NAME = "myiq-cli"
+SERVER_NAME = "saokhue-cli"
 SERVER_VERSION = "1.0.0"
 
-DEFAULT_MYIQ_BASE_URL = "https://portal.aws.rpa.vpbank.dev/api/ai-llm"
+DEFAULT_SAOKHUE_BASE_URL = "https://portal.aws.rpa.vpbank.dev/api/ai-llm"
 DEFAULT_OIDC_ISSUER = "https://portal.aws.rpa.vpbank.dev/api"
 DEFAULT_OIDC_AUTHORIZE_URL = "https://portal.aws.rpa.vpbank.dev/api/idpOAuth/authorize"
 DEFAULT_OIDC_DEVICE_AUTH_URL = "https://portal.aws.rpa.vpbank.dev/api/idpOAuth/device/auth"
@@ -244,15 +244,17 @@ BUILTIN_TOOL_KINDS: dict[str, str] = {
 }
 
 
-def myiq_cli_home(environ: dict[str, str] | None = None) -> Path:
-    """Return the per-user ``myiq-cli`` home directory (``~/.myiq-cli`` or ``$MYIQ_CLI_HOME``)."""
+def saokhue_cli_home(environ: dict[str, str] | None = None) -> Path:
+    """Return the per-user ``saokhue-cli`` home directory (``~/.saokhue-cli`` or ``$SAOKHUE_CLI_HOME``)."""
     env = os.environ if environ is None else environ
-    override = (env.get("MYIQ_CLI_HOME") or "").strip()
+    override = (env.get("SAOKHUE_CLI_HOME") or "").strip()
     if override:
         return Path(override).expanduser()
-    return Path.home() / ".myiq-cli"
+    from kiro_crew.saokhue_home_migration import settle_cli_home
+
+    return settle_cli_home(Path.home() / ".saokhue-cli")
 
 
-def myiq_auth_path(environ: dict[str, str] | None = None) -> Path:
-    """Return the per-user credential file ``~/.myiq-cli/auth.json``."""
-    return myiq_cli_home(environ) / "auth.json"
+def saokhue_auth_path(environ: dict[str, str] | None = None) -> Path:
+    """Return the per-user credential file ``~/.saokhue-cli/auth.json``."""
+    return saokhue_cli_home(environ) / "auth.json"
