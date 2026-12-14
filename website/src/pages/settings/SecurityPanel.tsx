@@ -21,7 +21,7 @@
 import React, { Suspense, lazy, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  ShieldCheck, EyeOff, Terminal, Layers, ExternalLink, Gavel, Gauge, Boxes, BookOpen,
+  ShieldCheck, EyeOff, Terminal, Layers, ExternalLink, Gavel, Gauge, Boxes,
   Network, GitBranch, Mail, ShieldAlert, KeyRound, Globe, Route,
 } from 'lucide-react'
 import { useAppSelector } from '../../store'
