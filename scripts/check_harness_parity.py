@@ -623,6 +623,8 @@ EXPECTED_AGENT_NAMES: dict[str, frozenset[str]] = {
     # mimocode capture from an opencode one; the header's backend and its 0.1.x
     # agent_version are what separate them.
     "mimocode": frozenset({"OpenCode"}),
+    # The built-in server this repository ships (``saokhue_cli.base.SERVER_NAME``).
+    "saokhue": frozenset({"saokhue-cli"}),
 }
 
 # kiro-cli and KAS are one binary speaking one ``_kiro`` dialect, and KAS's

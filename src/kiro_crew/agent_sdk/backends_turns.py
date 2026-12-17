@@ -363,6 +363,20 @@ ACP_BACKENDS_STEER_RETRACT = frozenset({ACP_BACKEND_KIRO})
 # drive with one-word turns added ~23 tokens each, so its summary was longer than the
 # history it replaced and ``used`` rose.
 #
+# saokhue is a member on a LIVE capture of the built-in ``saokhue-cli`` server 1.0.0,
+# which Crew owns, so the harness is the code in this repository:
+# ``test/fixtures/acp_frames/saokhue/compact-live.jsonl``. The server was spawned as
+# Crew spawns it (``python -m kiro_crew.acp.saokhue_server acp``) against a scripted
+# OpenAI-compatible endpoint on the loopback interface that reports ``prompt_tokens``
+# as a quarter of the characters it was sent, so ``used`` follows the conversation
+# the server really sent. Three filler turns read ``used`` 1036 -> 1958 -> 2880, the
+# ``/compact`` turn streamed the summary, read 92 and ended ``end_turn`` with no status
+# frame after it, and the next ordinary turn read 131. ``test/test_saokhue_compaction.py``
+# drives the same sequence on every run. A Chat Completions endpoint keeps no
+# conversation, so the transcript the server holds IS the context: the summary
+# replaces it only once it has arrived, and a refused request, an empty answer or a
+# Stop leaves the history untouched.
+#
 # deepseek is the one non-member:
 # :data:`ACP_BACKENDS_CONTEXT_RECYCLE` carries the consequence, because deepseek
 # reports no compaction at all, so a decline leaves its context unbounded.
@@ -377,6 +391,7 @@ ACP_BACKENDS_COMPACT = frozenset(
         ACP_BACKEND_PI,
         ACP_BACKEND_COPILOT,
         ACP_BACKEND_MIMOCODE,
+        ACP_BACKEND_SAOKHUE,
     }
 )
 
@@ -463,7 +478,9 @@ ACP_BACKENDS_CONTEXT_RECYCLE = frozenset({ACP_BACKEND_DEEPSEEK})
 # opencode, which sends no status frame at all; goose (``Compaction complete``
 # chunk); pi (``Compaction completed`` chunk); copilot, whose chunk and
 # ``usage_update`` land before its ``end_turn``; mimocode, whose turn streams the
-# summary and ends ``end_turn`` (``test/fixtures/acp_frames/mimocode/compact-live.jsonl``).
+# summary and ends ``end_turn`` (``test/fixtures/acp_frames/mimocode/compact-live.jsonl``);
+# saokhue, whose ``/compact`` turn streams the summary, replaces the history and ends
+# ``end_turn`` with its ``usage_update`` already read (``test/test_saokhue_compaction.py``).
 ACP_BACKENDS_INLINE_COMPACTION = frozenset(
     {
         ACP_BACKEND_CLAUDE,
@@ -473,6 +490,7 @@ ACP_BACKENDS_INLINE_COMPACTION = frozenset(
         ACP_BACKEND_PI,
         ACP_BACKEND_COPILOT,
         ACP_BACKEND_MIMOCODE,
+        ACP_BACKEND_SAOKHUE,
     }
 )
 
@@ -866,8 +884,12 @@ ADVERTISED_PROMPT_TYPE = "prompt"
 # mimocode is a member on opencode's ground, read off its 0.1.15 prompt step: only
 # ``compact`` is special-cased, and the advertised command catalog carries no
 # ``clear``, so a ``/clear`` sent there would reach the model as text.
+# saokhue is a member on its own prompt handler: ``saokhue_cli.compaction.compact_focus``
+# recognises ``/compact`` and nothing else, so a ``/clear`` would be a user message to the
+# model, which answers "cleared" while the transcript the server keeps stays whole.
 ACP_BACKENDS_LOCAL_CLEAR = frozenset(
     {
+        ACP_BACKEND_SAOKHUE,
         ACP_BACKEND_KAS,
         # claude-agent-acp sends no clear status frame and has no
         # ``_kiro.dev/commands/execute``, so Crew cannot see whether the Agent SDK
@@ -948,6 +970,9 @@ ACP_BACKENDS_LOCAL_HARNESS_COMMANDS = frozenset({ACP_BACKEND_KAS, ACP_BACKEND_ST
 #   Crew's harness commands ``/compact``, ``/context`` and ``/usage`` are in it.
 # - antigravity: the same allowlist admits only ``plan`` and ``usage``, and of Crew's
 #   harness commands only ``/usage`` is in it.
+# - saokhue: ``saokhue_cli.compaction.compact_focus`` is the whole of its command
+#   parsing, and it runs ``/compact`` alone; any other first word is a message for the
+#   model, so ``/context``, ``/usage`` and the rest get the notice instead.
 #
 # kiro-cli has no row, because it runs every command over its own command channel.
 # claude has no row, because it owns its command set
@@ -964,6 +989,7 @@ ACP_BACKEND_PROMPT_HANDLER_COMMANDS: Mapping[str, frozenset[str]] = MappingProxy
         ACP_BACKEND_GOOSE: frozenset({"/clear", "/compact"}),
         ACP_BACKEND_COPILOT: frozenset({"/compact", "/context", "/usage"}),
         ACP_BACKEND_ANTIGRAVITY: frozenset({"/usage"}),
+        ACP_BACKEND_SAOKHUE: frozenset({"/compact"}),
     }
 )
 

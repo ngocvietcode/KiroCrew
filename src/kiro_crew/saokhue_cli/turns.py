@@ -242,8 +242,12 @@ async def _stream_saokhue_turn(
     session: SaokhueSession,
     openai_messages: list[dict[str, Any]],
     tools: list[dict[str, Any]],
-) -> tuple[str, list[dict[str, Any]], int, int]:
-    """Stream one Chat Completions call from Sao Khuê and emit ACP text/thought chunks."""
+) -> tuple[str, list[dict[str, Any]], int, int, int, int, float]:
+    """Stream one Chat Completions call from Sao Khuê and emit ACP text/thought chunks.
+
+    Returns the reply text, the ordered tool calls, then input, output, cache-read and
+    cache-write tokens and the call's USD cost, as ``_stream_saokhue_turn_urllib`` does.
+    """
     base_url, api_key, env_model, timeout_secs = resolve_saokhue_settings()
     user_auth = load_saokhue_user_auth()
     user_id = str(user_auth.get("user_id") or "").strip()

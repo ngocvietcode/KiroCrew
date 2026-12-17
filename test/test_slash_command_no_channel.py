@@ -35,6 +35,7 @@ from kiro_crew.acp_backends import (
     ACP_BACKEND_MIMOCODE,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
+    ACP_BACKEND_SAOKHUE,
     ACP_BACKEND_STRANDS,
     ACP_BACKENDS_LOCAL_CLEAR,
 )
@@ -201,6 +202,7 @@ _NO_NATIVE_CLEAR = (
     ACP_BACKEND_DEEPSEEK,
     ACP_BACKEND_COPILOT,
     ACP_BACKEND_ANTIGRAVITY,
+    ACP_BACKEND_SAOKHUE,
 )
 
 # claude-agent-acp reports nothing back for a ``/clear`` handed to it as prompt
@@ -496,6 +498,7 @@ class TestCodexCommands:
             ACP_BACKEND_GOOSE: frozenset({"/clear", "/compact"}),
             ACP_BACKEND_COPILOT: frozenset({"/compact", "/context", "/usage"}),
             ACP_BACKEND_ANTIGRAVITY: frozenset({"/usage"}),
+            ACP_BACKEND_SAOKHUE: frozenset({"/compact"}),
         }
 
     @pytest.mark.asyncio

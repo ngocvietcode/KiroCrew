@@ -60,6 +60,7 @@ from kiro_crew.acp_backends import (
     ACP_BACKEND_KIRO,
     ACP_BACKEND_OPENCODE,
     ACP_BACKEND_PI,
+    ACP_BACKEND_SAOKHUE,
     ACP_BACKENDS_COMPACT,
     ACP_BACKENDS_INLINE_COMPACTION,
     ACP_BACKENDS_KNOWN,
@@ -160,6 +161,21 @@ class TestTheHarnessThatWasDrivenAndProved:
         assert ACP_BACKEND_COPILOT in ACP_BACKENDS_INLINE_COMPACTION
         assert capabilities_for(ACP_BACKEND_COPILOT).compacts_inline is True
         provider = AcpProvider(acp_backend=ACP_BACKEND_COPILOT)
+        assert messaging_commands.compact_unsupported_backend(provider) is None
+
+    def test_saokhue_can_serve_a_manual_compact(self) -> None:
+        """The built-in ``saokhue-cli`` joins on the same bar: a driven session whose
+        ``usage_update.used`` fell after ``/compact``. The capture is
+        ``test/fixtures/acp_frames/saokhue/compact-live.jsonl``, and
+        ``test/test_saokhue_compaction.py`` drives the real server the same way."""
+        assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_COMPACT
+
+    def test_saokhue_finishes_inside_the_prompt_turn(self) -> None:
+        """Its ``/compact`` turn streams the summary and ends with ``end_turn`` and no
+        status frame after it, so the turn's terminal is the done signal."""
+        assert ACP_BACKEND_SAOKHUE in ACP_BACKENDS_INLINE_COMPACTION
+        assert capabilities_for(ACP_BACKEND_SAOKHUE).compacts_inline is True
+        provider = AcpProvider(acp_backend=ACP_BACKEND_SAOKHUE)
         assert messaging_commands.compact_unsupported_backend(provider) is None
 
     def test_kiro_stays_on_the_waiting_arm(self) -> None:

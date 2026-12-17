@@ -375,9 +375,9 @@ def test_core_counts_per_harness_are_pinned() -> None:
         # without joining the running turn, so it is not a steer channel.
         "mimocode": 4,
         # Sao Khuê CLI: Crew tools (it mounts the agent spec's servers itself), member
-        # thread tools, read-only side chat and the model switch. No steer, no
-        # /compact, and its config options carry no effort.
-        "saokhue": 4,
+        # thread tools, read-only side chat, /compact and the model switch. No steer,
+        # and its config options carry no effort.
+        "saokhue": 5,
         "opencode": 6,
         "pi": 6,
         # Crew's tools, read-only side chat, and effort and model (both moved by a

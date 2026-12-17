@@ -40,6 +40,7 @@ from kiro_crew import platform_compat
 from kiro_crew.config.paths import config_dir, kiro_agents_dir
 from kiro_crew.http_proxy import resolve_proxy
 from kiro_crew.remote_session import workspace_tools
+from kiro_crew.saokhue_cli import compaction as _sk_compaction
 from kiro_crew.saokhue_cli import turns as _sk_turns
 from kiro_crew.saokhue_cli.auth import (
     _match_listed_model,
@@ -791,6 +792,71 @@ class SaokhueAcpServer:
 
     _stream_saokhue_turn_urllib = _sk_turns._stream_saokhue_turn_urllib
 
+    # Owner: kiro_crew.saokhue_cli.compaction
+    _compact_session = _sk_compaction._compact_session
+
+    async def _end_turn(
+        self,
+        session: SaokhueSession,
+        *,
+        used_tokens: int,
+        total_in: int = 0,
+        total_out: int = 0,
+        cache_read: int = 0,
+        cache_write: int = 0,
+        cost_usd: float = 0.0,
+    ) -> dict[str, Any]:
+        """Report a finished turn's context use and billing, and answer its prompt.
+
+        Shared by the ordinary turn and ``/compact``, which both end the same way:
+        a ``usage_update`` carrying the context meter, the ``_kiro.dev/metadata``
+        percentage and credits, and a ``session/prompt`` result with the token counts.
+        """
+        pct = min(100.0, round((used_tokens / DEFAULT_CONTEXT_WINDOW_TOKENS) * 100.0, 2))
+        usage_update_payload: dict[str, Any] = {
+            "sessionUpdate": UPDATE_USAGE,
+            "used": used_tokens,
+            "size": DEFAULT_CONTEXT_WINDOW_TOKENS,
+        }
+        if cost_usd > 0:
+            session.cumulative_cost_usd += cost_usd
+            usage_update_payload["cost"] = {
+                "amount": round(session.cumulative_cost_usd, 6),
+                "currency": "USD",
+            }
+        await self.send_notification(
+            METHOD_SESSION_UPDATE,
+            {
+                "sessionId": session.session_id,
+                "update": usage_update_payload,
+            },
+        )
+        # Convert token count to Kiro-equivalent credits (1 credit per 1,000 tokens)
+        # when the upstream proxy does not report USD cost, so the assistant reply
+        # footer (`turn_stats`) displays turn consumption alongside the model name.
+        turn_credits = round((total_in + total_out) / 1000.0, 4) if cost_usd <= 0 else 0.0
+        metadata_payload: dict[str, Any] = {
+            "sessionId": session.session_id,
+            "contextUsagePercentage": pct,
+        }
+        if turn_credits > 0:
+            metadata_payload["meteringUsage"] = [
+                {"unit": "credit", "unitPlural": "credits", "value": turn_credits}
+            ]
+        await self.send_notification(
+            METHOD_METADATA,
+            metadata_payload,
+        )
+        return {
+            "stopReason": STOP_REASON_END_TURN,
+            "usage": {
+                "inputTokens": total_in,
+                "outputTokens": total_out,
+                "cachedReadTokens": cache_read,
+                "cachedWriteTokens": cache_write,
+            },
+        }
+
     async def handle_prompt(self, params: dict[str, Any]) -> dict[str, Any]:
         sid = str(params.get("sessionId") or "")
         session = self._sessions.get(sid)
@@ -804,6 +870,9 @@ class SaokhueAcpServer:
         if close_unanswered_tool_calls(session.messages):
             self._save_transcript(session)
         user_content = self._extract_user_content(params.get("prompt"))
+        focus = _sk_compaction.compact_focus(user_content)
+        if focus is not None:
+            return await self._compact_session(session, focus)
         session.messages.append({"role": "user", "content": user_content})
         tools = self._build_openai_tools(session)
 
@@ -956,51 +1025,15 @@ class SaokhueAcpServer:
         except asyncio.CancelledError:
             return _cancelled()
 
-        used_tokens = last_call_context or (total_in + total_out)
-        pct = min(100.0, round((used_tokens / DEFAULT_CONTEXT_WINDOW_TOKENS) * 100.0, 2))
-        usage_update_payload: dict[str, Any] = {
-            "sessionUpdate": UPDATE_USAGE,
-            "used": used_tokens,
-            "size": DEFAULT_CONTEXT_WINDOW_TOKENS,
-        }
-        if total_cost_usd > 0:
-            session.cumulative_cost_usd += total_cost_usd
-            usage_update_payload["cost"] = {
-                "amount": round(session.cumulative_cost_usd, 6),
-                "currency": "USD",
-            }
-        await self.send_notification(
-            METHOD_SESSION_UPDATE,
-            {
-                "sessionId": session.session_id,
-                "update": usage_update_payload,
-            },
+        return await self._end_turn(
+            session,
+            used_tokens=last_call_context or (total_in + total_out),
+            total_in=total_in,
+            total_out=total_out,
+            cache_read=total_cache_read,
+            cache_write=total_cache_write,
+            cost_usd=total_cost_usd,
         )
-        # Convert token count to Kiro-equivalent credits (1 credit per 1,000 tokens)
-        # when the upstream proxy does not report USD cost, so the assistant reply
-        # footer (`turn_stats`) displays turn consumption alongside the model name.
-        turn_credits = round((total_in + total_out) / 1000.0, 4) if total_cost_usd <= 0 else 0.0
-        metadata_payload: dict[str, Any] = {
-            "sessionId": session.session_id,
-            "contextUsagePercentage": pct,
-        }
-        if turn_credits > 0:
-            metadata_payload["meteringUsage"] = [
-                {"unit": "credit", "unitPlural": "credits", "value": turn_credits}
-            ]
-        await self.send_notification(
-            METHOD_METADATA,
-            metadata_payload,
-        )
-        return {
-            "stopReason": STOP_REASON_END_TURN,
-            "usage": {
-                "inputTokens": total_in,
-                "outputTokens": total_out,
-                "cachedReadTokens": total_cache_read,
-                "cachedWriteTokens": total_cache_write,
-            },
-        }
 
     async def _dispatch_request(self, req_id: Any, method: str, params: dict[str, Any]) -> None:
         try:
@@ -1304,6 +1337,7 @@ _OWNERS = (
     "kiro_crew.saokhue_cli.auth",
     "kiro_crew.saokhue_cli.mcp_client",
     "kiro_crew.saokhue_cli.turns",
+    "kiro_crew.saokhue_cli.compaction",
     "kiro_crew.saokhue_cli.cli",
 )
 for _owner in _OWNERS:

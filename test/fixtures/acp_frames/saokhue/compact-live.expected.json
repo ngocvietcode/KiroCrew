@@ -1,0 +1,414 @@
+[
+  {
+    "agent_capabilities": {
+      "loadSession": true,
+      "mcpCapabilities": {
+        "http": true,
+        "sse": true
+      },
+      "promptCapabilities": {
+        "image": true
+      }
+    },
+    "agent_version": "1.0.0",
+    "frame": "response",
+    "id": 1,
+    "protocol_version": "2025-08-22"
+  },
+  {
+    "config_options": [
+      {
+        "category": "model",
+        "currentValue": "probe-model",
+        "id": "model",
+        "name": "Model",
+        "options": [
+          {
+            "name": "probe-model",
+            "value": "probe-model"
+          }
+        ],
+        "type": "select"
+      }
+    ],
+    "frame": "response",
+    "id": 2,
+    "modes": {
+      "advertised": true,
+      "current": "compaction-probe",
+      "ids": [
+        "compaction-probe"
+      ]
+    },
+    "session_id": "saokhue-session-1"
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "tool_call",
+        "raw_tool_params": {
+          "path": "notes.txt"
+        },
+        "title": "fs_read: notes.txt",
+        "tool_call_id": "call_probe_1",
+        "tool_identity_trusted": true,
+        "tool_input": "{\n  \"path\": \"notes.txt\"\n}",
+        "tool_kind": "read",
+        "tool_name": "fs_read",
+        "wire_title": "fs_read: notes.txt"
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "tool_call"
+  },
+  {
+    "action": "permission",
+    "events": [
+      {
+        "harness_tool_id": "fs_read",
+        "kind": "permission_request",
+        "mcp_identity_trusted": true,
+        "options": [
+          {
+            "id": "allow_once",
+            "label": "Allow once"
+          },
+          {
+            "id": "allow_always",
+            "label": "Allow always"
+          },
+          {
+            "id": "reject-once",
+            "label": "Reject"
+          }
+        ],
+        "raw_params_trusted": true,
+        "raw_tool_params": {
+          "path": "notes.txt"
+        },
+        "request_id": 10000,
+        "shell_classified": true,
+        "title": "fs_read: notes.txt",
+        "tool_call_id": "call_probe_1",
+        "tool_input": "{\n  \"path\": \"notes.txt\"\n}",
+        "tool_kind": "read",
+        "tool_name": "fs_read"
+      }
+    ],
+    "frame": "session/request_permission",
+    "recorded_options": {
+      "always": "allow_always",
+      "once": "allow_once",
+      "reject": "reject-once"
+    }
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "tool_result",
+        "tool_call_id": "call_probe_1",
+        "tool_final": true,
+        "tool_output": "hello from the probe file\r\n",
+        "tool_output_bytes": 27,
+        "tool_output_digest": "27dd3603eb4b992c8a21442e2643734b5074d767f346c72eb9a0f7f56c855791",
+        "tool_status": "completed"
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "tool_call_update"
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "text_chunk",
+        "message_id": "msg-1",
+        "text": "notes.txt says: hello from the probe file"
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "agent_message_chunk",
+    "text_chunk": {
+      "text": "notes.txt says: hello from the probe file",
+      "thinking": false
+    }
+  },
+  {
+    "action": "update",
+    "events": [],
+    "frame": "session/update",
+    "session_update": "usage_update",
+    "usage": [
+      114,
+      128000
+    ],
+    "usage_cost": null
+  },
+  {
+    "action": "metadata",
+    "frame": "_kiro.dev/metadata",
+    "metadata": {
+      "context_pct": 0.09,
+      "credits": 0.152
+    }
+  },
+  {
+    "frame": "response",
+    "id": 3,
+    "prompt_tokens": [
+      141,
+      11,
+      0,
+      0
+    ],
+    "stop_reason": "end_turn"
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "text_chunk",
+        "message_id": "msg-2",
+        "text": "ok"
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "agent_message_chunk",
+    "text_chunk": {
+      "text": "ok",
+      "thinking": false
+    }
+  },
+  {
+    "action": "update",
+    "events": [],
+    "frame": "session/update",
+    "session_update": "usage_update",
+    "usage": [
+      1036,
+      128000
+    ],
+    "usage_cost": null
+  },
+  {
+    "action": "metadata",
+    "frame": "_kiro.dev/metadata",
+    "metadata": {
+      "context_pct": 0.81,
+      "credits": 1.036
+    }
+  },
+  {
+    "frame": "response",
+    "id": 4,
+    "prompt_tokens": [
+      1035,
+      1,
+      0,
+      0
+    ],
+    "stop_reason": "end_turn"
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "text_chunk",
+        "message_id": "msg-3",
+        "text": "ok"
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "agent_message_chunk",
+    "text_chunk": {
+      "text": "ok",
+      "thinking": false
+    }
+  },
+  {
+    "action": "update",
+    "events": [],
+    "frame": "session/update",
+    "session_update": "usage_update",
+    "usage": [
+      1958,
+      128000
+    ],
+    "usage_cost": null
+  },
+  {
+    "action": "metadata",
+    "frame": "_kiro.dev/metadata",
+    "metadata": {
+      "context_pct": 1.53,
+      "credits": 1.958
+    }
+  },
+  {
+    "frame": "response",
+    "id": 5,
+    "prompt_tokens": [
+      1957,
+      1,
+      0,
+      0
+    ],
+    "stop_reason": "end_turn"
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "text_chunk",
+        "message_id": "msg-4",
+        "text": "ok"
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "agent_message_chunk",
+    "text_chunk": {
+      "text": "ok",
+      "thinking": false
+    }
+  },
+  {
+    "action": "update",
+    "events": [],
+    "frame": "session/update",
+    "session_update": "usage_update",
+    "usage": [
+      2880,
+      128000
+    ],
+    "usage_cost": null
+  },
+  {
+    "action": "metadata",
+    "frame": "_kiro.dev/metadata",
+    "metadata": {
+      "context_pct": 2.25,
+      "credits": 2.88
+    }
+  },
+  {
+    "frame": "response",
+    "id": 6,
+    "prompt_tokens": [
+      2879,
+      1,
+      0,
+      0
+    ],
+    "stop_reason": "end_turn"
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "text_chunk",
+        "message_id": "msg-5",
+        "text": "Summary: the user asked the assistant to read notes.txt, which says 'hello from the probe file', then sent three numbered probe turns, each acknowledged with ok. Nothing is open."
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "agent_message_chunk",
+    "text_chunk": {
+      "text": "Summary: the user asked the assistant to read notes.txt, which says 'hello from the probe file', then sent three numbered probe turns, each acknowledged with ok. Nothing is open.",
+      "thinking": false
+    }
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "text_chunk",
+        "message_id": "msg-6",
+        "text": "\n\nCompacted conversation history: 10 messages summarised."
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "agent_message_chunk",
+    "text_chunk": {
+      "text": "\n\nCompacted conversation history: 10 messages summarised.",
+      "thinking": false
+    }
+  },
+  {
+    "action": "update",
+    "events": [],
+    "frame": "session/update",
+    "session_update": "usage_update",
+    "usage": [
+      92,
+      128000
+    ],
+    "usage_cost": null
+  },
+  {
+    "action": "metadata",
+    "frame": "_kiro.dev/metadata",
+    "metadata": {
+      "context_pct": 0.07,
+      "credits": 3.04
+    }
+  },
+  {
+    "frame": "response",
+    "id": 7,
+    "prompt_tokens": [
+      2996,
+      44,
+      0,
+      0
+    ],
+    "stop_reason": "end_turn"
+  },
+  {
+    "action": "update",
+    "events": [
+      {
+        "kind": "text_chunk",
+        "message_id": "msg-7",
+        "text": "ok"
+      }
+    ],
+    "frame": "session/update",
+    "session_update": "agent_message_chunk",
+    "text_chunk": {
+      "text": "ok",
+      "thinking": false
+    }
+  },
+  {
+    "action": "update",
+    "events": [],
+    "frame": "session/update",
+    "session_update": "usage_update",
+    "usage": [
+      131,
+      128000
+    ],
+    "usage_cost": null
+  },
+  {
+    "action": "metadata",
+    "frame": "_kiro.dev/metadata",
+    "metadata": {
+      "context_pct": 0.1,
+      "credits": 0.131
+    }
+  },
+  {
+    "frame": "response",
+    "id": 8,
+    "prompt_tokens": [
+      130,
+      1,
+      0,
+      0
+    ],
+    "stop_reason": "end_turn"
+  }
+]
